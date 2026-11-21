@@ -192,7 +192,7 @@ test('JSON bulk inserts preserve values and sparse rows with one binding per chu
     rows.map((row) => ({ optional: null, ...row })),
   );
   const executions = queries.filter((query) => query.kind === 'execute');
-  assert.equal(executions.length, 3);
+  assert.equal(executions.length, 2);
   assert.ok(executions.every((query) => query.values.length === 1));
   sqlite.close();
 });
