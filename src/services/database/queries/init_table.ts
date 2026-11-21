@@ -112,6 +112,7 @@ const createMultiRowInsertSql = (
 
 // 파라미터 한도를 알 수 없는 빌드에서는 기존의 안전한 900개 제한을 사용한다.
 const BULK_CHUNK_ROW_SIZE = 200;
+const JSON_CHUNK_ROW_SIZE = 500;
 const variableLimits = new WeakMap<SQLiteDatabase, Promise<number>>();
 const jsonSupport = new WeakMap<SQLiteDatabase, Promise<boolean>>();
 const supportsJsonInsert = (db: SQLiteDatabase): Promise<boolean> => {
@@ -144,9 +145,9 @@ const insertJsonData = async (
       `INSERT OR REPLACE INTO ${table} (${names.join(', ')}) SELECT ${values.join(', ')} FROM json_each(?)`,
     );
     try {
-      for (let i = 0; i < data.length; i += BULK_CHUNK_ROW_SIZE) {
+      for (let i = 0; i < data.length; i += JSON_CHUNK_ROW_SIZE) {
         await statement.executeAsync([
-          JSON.stringify(data.slice(i, i + BULK_CHUNK_ROW_SIZE)),
+          JSON.stringify(data.slice(i, i + JSON_CHUNK_ROW_SIZE)),
         ]);
       }
     } finally {
