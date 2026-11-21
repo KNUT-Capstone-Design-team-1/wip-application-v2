@@ -16,13 +16,13 @@ const createPipeline = ({ fetchPage, insert, cancelled = () => false }) => {
     '@utils/logger': { default: { info: () => {} } },
     '../../data/repositories/database_update_repository': {
       databaseUpdateRepository: {
-        insertData: async (_table, rows) => insert(rows[0].page),
+        insertData: async (table, rows) => insert(rows[0].page, table),
         initTableIndexes: async () => events.push('indexes'),
       },
     },
     '../database_download_service': {
       databaseDownloadService: {
-        fetchAndCachePageData: async (_table, page) => fetchPage(page),
+        fetchAndCachePageData: async (table, page) => fetchPage(page, table),
         saveUpdateState: async () => events.push('save'),
       },
     },
@@ -56,9 +56,9 @@ const createPipeline = ({ fetchPage, insert, cancelled = () => false }) => {
   return {
     events,
     sqlite,
-    run: () =>
+    run: (tables = ['pill_data']) =>
       executeStreamingPhase(
-        [{ table: 'pill_data', schemaVer: 1, dataVer: 1 }],
+        tables.map((table) => ({ table, schemaVer: 1, dataVer: 1 })),
         { current: 0 },
         cancelled,
         callbacks,
@@ -168,6 +168,106 @@ test('streaming cancellation drains active downloads and stops inserting pages',
   await operation;
   assert.deepEqual(inserted, [1]);
   assert.equal(pipeline.events.includes('version'), false);
+  pipeline.sqlite.close();
+});
+
+test('streaming prefetches only the next table first page during insert and reuses it', async () => {
+  const entered = deferred();
+  const release = deferred();
+  const requested = [];
+  const inserted = [];
+  const pipeline = createPipeline({
+    fetchPage: async (page, table) => {
+      requested.push([table, page]);
+      return payload(page, table === 'pill_data' ? 1 : 2);
+    },
+    insert: async (page, table) => {
+      inserted.push([table, page]);
+      if (table === 'pill_data') {
+        entered.resolve();
+        await release.promise;
+      }
+    },
+  });
+  const operation = pipeline.run(['pill_data', 'nearby_pharmacies']);
+  await entered.promise;
+  assert.deepEqual(requested, [
+    ['pill_data', 1],
+    ['nearby_pharmacies', 1],
+  ]);
+  assert.deepEqual(inserted, [['pill_data', 1]]);
+  release.resolve();
+  await operation;
+  assert.deepEqual(requested, [
+    ['pill_data', 1],
+    ['nearby_pharmacies', 1],
+    ['nearby_pharmacies', 2],
+  ]);
+  assert.deepEqual(inserted, requested);
+  pipeline.sqlite.close();
+});
+
+for (const mode of ['cancel', 'failure']) {
+  test(`streaming drains next table prefetch on ${mode}`, async () => {
+    const entered = deferred();
+    const release = deferred();
+    let cancelled = false;
+    const inserted = [];
+    const pipeline = createPipeline({
+      cancelled: () => cancelled,
+      fetchPage: async (page, table) => {
+        if (table === 'nearby_pharmacies') {
+          await release.promise;
+          throw Error('prefetch failure');
+        }
+        return payload(page, 1);
+      },
+      insert: async (_page, table) => {
+        inserted.push(table);
+        entered.resolve();
+        if (mode === 'failure') throw Error('insert failure');
+        cancelled = true;
+      },
+    });
+    let finished = false;
+    const operation = pipeline
+      .run(['pill_data', 'nearby_pharmacies'])
+      .finally(() => {
+        finished = true;
+      });
+    const checked =
+      mode === 'failure'
+        ? assert.rejects(operation, /insert failure/)
+        : operation;
+    await entered.promise;
+    await Promise.resolve();
+    assert.equal(finished, false);
+    release.resolve();
+    await checked;
+    assert.deepEqual(inserted, ['pill_data']);
+    assert.equal(pipeline.events.includes('version'), false);
+    pipeline.sqlite.close();
+  });
+}
+
+test('streaming reports prefetch failure when reaching the next table', async () => {
+  const inserted = [];
+  const pipeline = createPipeline({
+    fetchPage: async (page, table) => {
+      if (table === 'nearby_pharmacies') throw Error('prefetch failure');
+      return payload(page, 1);
+    },
+    insert: async (_page, table) => inserted.push(table),
+  });
+  await assert.rejects(
+    pipeline.run(['pill_data', 'nearby_pharmacies']),
+    /prefetch failure/,
+  );
+  assert.deepEqual(inserted, ['pill_data']);
+  assert.equal(
+    pipeline.events.filter((event) => event === 'version').length,
+    1,
+  );
   pipeline.sqlite.close();
 });
 

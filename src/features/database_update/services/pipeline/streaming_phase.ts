@@ -20,6 +20,7 @@ export const executeStreamingPhase = async (
   isCancelled: () => boolean,
   callbacks: ISyncPipelineCallbacks,
 ): Promise<void> => {
+  let nextTableFirstPage: Promise<PageResult> | undefined;
   for (let index = 0; index < tables.length; index++) {
     if (isCancelled()) return;
     const update = tables[index];
@@ -34,7 +35,15 @@ export const executeStreamingPhase = async (
       isUpdating: true,
     });
 
-    const first = await databaseDownloadService.fetchAndCachePageData(table, 1);
+    let first: ICachedPageData;
+    if (nextTableFirstPage) {
+      const result = await nextTableFirstPage;
+      nextTableFirstPage = undefined;
+      if ('error' in result) throw result.error;
+      first = result.data;
+    } else {
+      first = await databaseDownloadService.fetchAndCachePageData(table, 1);
+    }
     if (isCancelled()) return;
     const totalPages = first.totalPage || 1;
     callbacks.setTotalPages(totalPages);
@@ -85,6 +94,16 @@ export const executeStreamingPhase = async (
         throw new Error(`Failed to init ${table}: ${initResult}`);
       const initializedAt = Date.now();
       callbacks.setUpdateStatus('installing');
+      // DB 삽입과 다음 테이블의 첫 페이지 다운로드를 겹친다.
+      // 다음 테이블 전체를 받지 않아 추가 메모리는 한 페이지로 제한한다.
+      if (!isCancelled() && index + 1 < tables.length) {
+        nextTableFirstPage = databaseDownloadService
+          .fetchAndCachePageData(tables[index + 1].table as TDataTable, 1)
+          .then(
+            (data): PageResult => ({ data }),
+            (error): PageResult => ({ error }),
+          );
+      }
       for (let page = 1; page <= totalPages; page++) {
         if (isCancelled()) return;
         const waitStartedAt = Date.now();
@@ -139,7 +158,7 @@ export const executeStreamingPhase = async (
       );
     } finally {
       // 취소/실패해도 진행 중인 파일 쓰기가 끝난 뒤 캐시 정리 또는 재시도를 허용한다.
-      await Promise.all(pending.values());
+      await Promise.all([...pending.values(), nextTableFirstPage]);
     }
   }
 };
