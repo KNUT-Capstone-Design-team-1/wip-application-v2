@@ -4,8 +4,9 @@ import {
   Text,
   Pressable,
   ScrollView,
-  NativeSyntheticEvent,
-  NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type NativeScrollEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { styles } from '@features/guide/styles/molecules/GuideSlides';
 import type { GuideStep, GuideLabels } from '@features/guide/types/guide_type';
@@ -40,7 +41,7 @@ export const GuideSlides: React.FC<GuideSlidesProps> = ({
   onSkip,
   onDone,
 }) => {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const isLast = index >= steps.length - 1;
 
   // 외부 index(스텝) 변화에 맞춰 스크롤 위치 동기화

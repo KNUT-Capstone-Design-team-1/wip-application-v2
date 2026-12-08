@@ -1,5 +1,5 @@
 import React, { useRef, useCallback } from 'react';
-import { View, TouchableOpacity, TextInput } from 'react-native';
+import { View, TouchableOpacity, type TextInputInstance } from 'react-native';
 import BaseModal from '@components/common/BaseModal';
 import { BaseText } from '@components/common/BaseText';
 import { TimePickerModalHeader } from '@features/pill_reminder/components/molecules/TimePickerModalHeader';
@@ -35,8 +35,8 @@ export const TimePickerModal = ({
   onConfirm,
   initialTime = '08:00',
 }: ITimePickerModalProps) => {
-  const hourInputRef = useRef<TextInput>(null);
-  const minuteInputRef = useRef<TextInput>(null);
+  const hourInputRef = useRef<TextInputInstance>(null);
+  const minuteInputRef = useRef<TextInputInstance>(null);
 
   const {
     period,

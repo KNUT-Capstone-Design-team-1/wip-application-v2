@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useToast } from '@hooks/use_toast';
-import { ScrollView } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { createKeywordNavigationStore } from '../store/keyword_navigation_store';
 import type { KeywordNavigationScope } from '../types/keyword_navigation_type';
 import { createKeywordNavigationController } from '../utils/keyword_navigation_controller';
@@ -12,7 +12,9 @@ const waitForNativeLayout = (): Promise<void> =>
   });
 
 // 스크롤 뷰의 화면 좌표 측정.
-const measureScrollViewport = (scroll: ScrollView | null): Promise<number> =>
+const measureScrollViewport = (
+  scroll: ScrollViewInstance | null,
+): Promise<number> =>
   new Promise((resolve) => {
     const native = scroll?.getNativeScrollRef();
 
@@ -30,7 +32,7 @@ const measureScrollViewport = (scroll: ScrollView | null): Promise<number> =>
 // 상세 화면별 명령 의존성 연결.
 export const useCreateKeywordNavigationScope = (): KeywordNavigationScope => {
   const { showToast } = useToast();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const store = useMemo(createKeywordNavigationStore, []);
   const controller = useMemo(
     () =>

@@ -1,10 +1,11 @@
 import { ReactNode } from 'react';
-import { DimensionValue, ImageSourcePropType } from 'react-native';
+import { DimensionValue } from 'react-native';
 import {
   IIdentificationSection,
   ISearchIdStore,
 } from './identification_form_type';
 import { MarkData } from './identification_mark_type';
+import type { ImageProps } from 'expo-image';
 
 // 버튼 컴포넌트 Props
 export interface IButtonProps {
@@ -18,7 +19,7 @@ export interface IButtonProps {
 // 아이콘 버튼 컴포넌트 Props
 export interface IIconButtonProps {
   isSelected: boolean;
-  iconUrl?: ImageSourcePropType;
+  iconUrl?: ImageProps['source'];
   iconColor?: string;
   label: string;
 }

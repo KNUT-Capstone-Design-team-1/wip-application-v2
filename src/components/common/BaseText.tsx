@@ -1,7 +1,7 @@
 import { fontPx } from '@utils/responsive';
 import { forwardRef } from 'react';
-import { Text, TextProps, TextStyle } from 'react-native';
-
+import { Text } from 'react-native';
+import type { TextProps, TextStyle, TextInstance } from 'react-native';
 type TBaseTextWeight = 'regular' | 'medium' | 'semiBold' | 'bold';
 
 export interface IBaseTextProps extends TextProps {
@@ -35,7 +35,7 @@ const WEIGHT_MAP: Record<TBaseTextWeight, TextStyle['fontWeight']> = {
  * @param props - Text 컴포넌트의 props
  * @returns
  */
-export const BaseText = forwardRef<Text, IBaseTextProps>(
+export const BaseText = forwardRef<TextInstance, IBaseTextProps>(
   (
     {
       fontFamily = 'Pretendard',

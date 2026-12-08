@@ -1,5 +1,5 @@
 module.exports = {
-  preset: 'react-native',
+  preset: '@react-native/jest-preset', // 또는 jest-expo.
   testEnvironment: 'node',
   transform: {
     '^.+\\.(js|ts|tsx)$': 'babel-jest',

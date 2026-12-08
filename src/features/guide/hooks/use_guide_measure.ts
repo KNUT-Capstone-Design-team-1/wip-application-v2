@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, LayoutChangeEvent, useWindowDimensions } from 'react-native';
+import {
+  type LayoutChangeEvent,
+  useWindowDimensions,
+  type ViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   getTargetRef,
@@ -17,7 +21,7 @@ import {
 import type { GuideStep, Rect } from '../types/guide_type';
 
 export interface UseGuideMeasureResult {
-  overlayRef: React.MutableRefObject<View | null>;
+  overlayRef: React.RefObject<ViewInstance | null>;
   rect: Rect | null;
   cardHeight: number;
   onCardLayout: (e: LayoutChangeEvent) => void;
@@ -56,7 +60,7 @@ export function useGuideMeasure(
   const insetTop = insets.top;
   const insetBottom = insets.bottom;
 
-  const overlayRef = useRef<View | null>(null);
+  const overlayRef = useRef<ViewInstance | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
 

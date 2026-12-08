@@ -267,7 +267,7 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
         <TouchableWithoutFeedback
           onPress={closeOnBackdropPress ? handleClose : undefined}
         >
-          <View style={StyleSheet.absoluteFillObject} />
+          <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
       </Animated.View>
 

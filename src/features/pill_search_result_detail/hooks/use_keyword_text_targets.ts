@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Text, TextLayoutEvent } from 'react-native';
+import type { TextInstance, TextLayoutEvent } from 'react-native';
 import type {
   KeywordTarget,
   KeywordMatch,
@@ -20,7 +20,7 @@ export const useKeywordTextTargets = (
   const {
     controller: { register },
   } = useKeywordNavigationContext();
-  const ref = useRef<Text>(null);
+  const ref = useRef<TextInstance>(null);
   const lines = useRef<KeywordTextLineRange[]>([]);
 
   // 네이티브 줄 배치 반영.

@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import BottomTab from '@layouts/bottomTab/BottomTab';
 
 export default function TabsLayout() {

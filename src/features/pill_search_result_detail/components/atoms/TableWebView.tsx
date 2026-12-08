@@ -27,7 +27,7 @@ const TableWebView = ({ html, targetId }: TableWebViewProps) => {
       collapsable={false}
       style={getTableWrapperStyle(height)}
     >
-      <WebView
+      <WebView<{}>
         key={documentId}
         ref={webView}
         source={source}

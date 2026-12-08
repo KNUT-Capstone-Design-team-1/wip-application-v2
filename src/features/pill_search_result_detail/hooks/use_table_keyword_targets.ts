@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import WebView from 'react-native-webview';
 import { useKeywordNavigationContext } from './use_keyword_navigation_context';
 import type { KeywordTarget } from '../types/keyword_navigation_type';
@@ -19,8 +19,8 @@ export const useTableKeywordTargets = (
   const {
     controller: { register },
   } = useKeywordNavigationContext();
-  const wrapper = useRef<View>(null);
-  const webView = useRef<WebView>(null);
+  const wrapper = useRef<ViewInstance>(null);
+  const webView = useRef<WebView<{}>>(null);
   // source가 바뀌면 결과와 대기 상태도 새 세대의 객체로 분리한다.
   const documentState = useMemo(
     () => ({
