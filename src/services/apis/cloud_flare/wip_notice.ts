@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { create } from 'axios';
 import { getToken } from './token';
 
 interface INotice {
@@ -22,7 +22,7 @@ type TNoticeWritePayload = Pick<INotice, 'title' | 'contents' | 'mustRead'>;
  * @returns
  */
 const getAxiosInstance = () => {
-  return axios.create({
+  return create({
     baseURL: process.env.EXPO_PUBLIC_CLOUD_FLARE_WIP_NOTICE_URL as string,
   });
 };

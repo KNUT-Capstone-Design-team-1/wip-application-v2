@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
-import {
-  ScrollView,
+import type {
   NativeSyntheticEvent,
   NativeScrollEvent,
+  ScrollViewInstance,
 } from 'react-native';
 import {
   setScrollController,
@@ -17,7 +17,7 @@ import {
  *   <ScrollView {...scroll} />
  */
 export function useGuideScroll() {
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const offsetY = useRef(0);
 
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {

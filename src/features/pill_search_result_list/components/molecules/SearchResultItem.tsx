@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Image } from '@components/common/CustomImage';
 import { View } from 'react-native';
 import { BaseText } from '@components/common/BaseText';
@@ -31,12 +31,14 @@ const PillThumbnail = ({
 
   const [failedUri, setFailedUri] = useState<string | null>(null);
 
-  // FlashList 재활용 및 스크롤 중 깜빡임 방지를 위한 동기적 래치 (useEffect/useState 제거로 2차 렌더링 방지)
-  const loadedSeqRef = useRef<string | null>(shouldLoadImage ? itemSeq : null);
-  if (shouldLoadImage) {
-    loadedSeqRef.current = itemSeq;
+  // FlashList 재활용 및 스크롤 중 깜빡임 방지를 위한 동기적 래치 (커밋 전 즉시 재계산으로 2차 커밋 방지)
+  const [loadedSeq, setLoadedSeq] = useState<string | null>(
+    shouldLoadImage ? itemSeq : null,
+  );
+  if (shouldLoadImage && loadedSeq !== itemSeq) {
+    setLoadedSeq(itemSeq);
   }
-  const isImageActive = shouldLoadImage || loadedSeqRef.current === itemSeq;
+  const isImageActive = shouldLoadImage || loadedSeq === itemSeq;
 
   return (
     <View style={styles.searchItemImage}>

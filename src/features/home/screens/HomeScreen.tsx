@@ -13,7 +13,7 @@ const HomeScreen: React.FC = () => {
   // 앱 실행 횟수 증가
   useEffect(() => {
     increaseAppLaunchCount();
-  }, []);
+  }, [increaseAppLaunchCount]);
 
   return (
     <View style={styles.container}>

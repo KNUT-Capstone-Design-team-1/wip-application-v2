@@ -3,7 +3,7 @@ import { View, TouchableOpacity, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from '../../styles/organisms/CameraScreen';
 import { BaseText } from '@components/common/BaseText';
-import { fontPx, px } from '@utils/responsive';
+import { fontPx } from '@utils/responsive';
 import { ChevronRight } from 'lucide-react-native';
 import { COLOR } from '@constants/color';
 

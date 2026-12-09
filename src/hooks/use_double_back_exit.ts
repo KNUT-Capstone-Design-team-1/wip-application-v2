@@ -47,6 +47,6 @@ export const useDoubleBackExit = () => {
 
       // 화면을 벗어날 때(unmount 또는 blur) 리스너 해제 방지(메모리 누수 및 오작동 예방)
       return () => subscription.remove();
-    }, []),
+    }, [hideToast, showToast]),
   );
 };

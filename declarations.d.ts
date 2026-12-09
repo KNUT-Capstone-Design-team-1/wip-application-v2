@@ -34,3 +34,5 @@ declare module 'react-native-version-check-expo' {
 
   export default VersionCheck;
 }
+
+declare module '@react-native-masked-view/masked-view';

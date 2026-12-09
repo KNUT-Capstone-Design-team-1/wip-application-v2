@@ -1,5 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Keyboard,
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from 'react-native';
 import { COLOR, COLOR_LINE, COLOR_TEXT } from '@constants/color';
 import { fontPx, px } from '@utils/responsive';
 
@@ -26,7 +32,7 @@ const UnderlineInput = ({
   maxLength = 50,
   showUnderline = true,
 }: IUnderlineInputProps) => {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const [isFocused, setIsFocused] = useState(false);
 

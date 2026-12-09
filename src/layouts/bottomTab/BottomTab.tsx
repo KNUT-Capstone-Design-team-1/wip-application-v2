@@ -1,13 +1,18 @@
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { TAB_CONFIGS } from '@layouts/bottomTab/constants';
 import { px } from '@utils/responsive';
 import { styles } from './styles';
 import { TabItem } from './TabItem';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const BottomTab = ({ state, descriptors, navigation }: BottomTabBarProps) => {
+const BottomTab = ({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+}: BottomTabBarProps) => {
   const insets = useSafeAreaInsets();
   const currentRoute = state.routes[state.index];
   const { options } = descriptors[currentRoute.key];
@@ -33,7 +38,6 @@ const BottomTab = ({ state, descriptors, navigation }: BottomTabBarProps) => {
     >
       <View style={styles.bottomTabList}>
         {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
           const isFocused = state.index === index;
 
           // Find matching config for icons and labels
@@ -47,14 +51,14 @@ const BottomTab = ({ state, descriptors, navigation }: BottomTabBarProps) => {
           if (!config) return null;
 
           const handlePress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: 'tabPress',
               target: route.key,
               canPreventDefault: true,
             });
 
             if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name, route.params);
+              navigateToTab(route.key);
             }
           };
 

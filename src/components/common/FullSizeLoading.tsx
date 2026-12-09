@@ -45,7 +45,7 @@ const FullSizeLoading = () => {
     return () => {
       subscription.remove();
     };
-  }, [isLoading]);
+  }, [isLoading, hideToast, setHide, showToast]);
 
   if (!isLoading) {
     return null;

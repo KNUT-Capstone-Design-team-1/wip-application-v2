@@ -61,7 +61,7 @@ const RecentHistoryBoard = ({
         onRemove={() => handlePressRemoveRecentKeyword(item)}
       />
     ),
-    [handlePressRemoveRecentKeyword],
+    [handlePressRemoveRecentKeyword, search],
   );
 
   // 최근 조회한 알약 기본 플레이스홀더 (아이템 컴포넌트는 추후 직접 구현)
@@ -78,7 +78,7 @@ const RecentHistoryBoard = ({
         onRemove={() => handlePressRemoveRecentViewedPill(item.ITEM_SEQ)}
       />
     ),
-    [handlePressRemoveRecentViewedPill],
+    [handlePressRemoveRecentViewedPill, router],
   );
 
   const keywordKeyExtractor = useCallback(

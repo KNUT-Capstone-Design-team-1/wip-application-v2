@@ -25,6 +25,7 @@ export default {
       supportsTablet: true,
       bundleIdentifier: 'com.mbm.whatispill',
       buildNumber: BUILD,
+      deploymentTarget: '16.4',
 
       entitlements: {
         'aps-environment': 'production',
@@ -122,36 +123,17 @@ export default {
       [
         'expo-build-properties',
         {
-          ios: {
-            deploymentTarget: '15.1',
-          },
           android: {
             minSdkVersion: 24,
-            compileSdkVersion: 36,
+            compileSdkVersion: 37,
             targetSdkVersion: 36,
-            buildToolsVersion: '36.0.0',
+            buildToolsVersion: '37.0.0',
+            cmakeVersion: '3.31.6',
 
             useLegacyPackaging: true,
 
-            enableProguardInReleaseBuilds: true,
-
-            extraProguardRules:
-              '-keep class io.realm.** { *; }\n' +
-              '-keep class io.realm.react.** { *; }\n' +
-              '-dontwarn java.beans.**\n' +
-              '-dontwarn javax.xml.bind.**',
-
             enableMinifyInReleaseBuilds: true,
           },
-        },
-      ],
-
-      [
-        'react-native-vision-camera',
-        {
-          cameraPermission:
-            '$(PRODUCT_NAME)에서 알약을 촬영하기 위해 카메라 권한이 필요합니다',
-          enableMicrophonePermission: false,
         },
       ],
 

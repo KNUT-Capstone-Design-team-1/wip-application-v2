@@ -47,6 +47,7 @@ const PharmacyMapBottomOverlay = ({
       ) : (
         selectedPharmacy && (
           <PharmacyInfoCard
+            key={selectedPharmacy.id}
             pharmacy={selectedPharmacy}
             onCopyPress={onCopyPharmacyInfo}
             onClosePress={onClosePharmacyCard}

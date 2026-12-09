@@ -41,7 +41,7 @@ export interface FeatureGuide<P extends object> {
  * export default xxxGuide.wrap(Screen);
  * ```
  */
-export function createFeatureGuide<P extends object = {}>(
+export function createFeatureGuide<P extends object = Record<string, unknown>>(
   tour: GuideTour,
 ): FeatureGuide<P> {
   // 포커스 시 자동 노출 — `visibility` 가 'once' 면 저장소에 "봤음" 기록 후 1회 뜸.

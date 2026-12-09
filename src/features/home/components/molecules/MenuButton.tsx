@@ -1,17 +1,13 @@
-import {
-  DimensionValue,
-  ImageSourcePropType,
-  Pressable,
-  View,
-} from 'react-native';
+import { DimensionValue, Pressable, View } from 'react-native';
 import { styles } from '../../styles/molecules/MenuButton';
 import { BaseText } from '@components/common/BaseText';
 import { Image } from '@components/common/CustomImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLOR } from '@constants/color';
+import type { ImageProps } from 'expo-image';
 
 interface MenuButtonProps {
-  imageSource: ImageSourcePropType;
+  imageSource: ImageProps['source'];
   onPress: () => void;
   disabled?: boolean;
   width: DimensionValue;

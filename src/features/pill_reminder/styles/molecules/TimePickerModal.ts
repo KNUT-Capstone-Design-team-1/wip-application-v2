@@ -57,43 +57,7 @@ export const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.9)',
   },
 
-  // 2. 중앙 메인 시간 디스플레이
-  displayCard: {
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    marginBottom: px(18),
-  },
-  periodToggleContainer: {
-    flexDirection: 'row',
-    backgroundColor: COLOR_BG.surface,
-    borderRadius: px(10),
-    padding: px(3),
-    marginBottom: px(12),
-    borderWidth: 1,
-    borderColor: COLOR_LINE.border,
-  },
-  periodTab: {
-    paddingHorizontal: px(20),
-    paddingVertical: px(6),
-    borderRadius: px(7),
-  },
-  periodTabActive: {
-    backgroundColor: COLOR.primary,
-  },
-  periodTabText: {
-    color: COLOR_TEXT.sub,
-  },
-  periodTabTextActive: {
-    color: COLOR.white,
-  },
-  // 2. 중앙 메인 시간 디스플레이 및 컬럼 컨테이너
-  timeColumnsContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    gap: px(12),
-    marginTop: px(4),
-  },
+  // 2. 시/분 컬럼
   timeColumn: {
     flex: 1,
     maxWidth: px(140),
@@ -126,10 +90,6 @@ export const styles = StyleSheet.create({
   timeUnit: {
     color: COLOR_TEXT.sub,
     marginTop: px(2),
-  },
-  colonText: {
-    color: COLOR_TEXT.sub,
-    marginTop: px(14),
   },
 
   // 3. 컬럼 내 증감 버튼 행

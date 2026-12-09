@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { Animated } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { Animated, useAnimatedValue } from 'react-native';
 import type { EnterAnimation, GuideTour, Rect } from '../types/guide_type';
 import {
   BACKDROP_FADE_MS,
@@ -19,8 +19,8 @@ export function useGuideAnimations(
   stepIndex: number,
   animation: EnterAnimation,
 ) {
-  const backdrop = useRef(new Animated.Value(0)).current;
-  const cardAnim = useRef(new Animated.Value(0)).current;
+  const backdrop = useAnimatedValue(0);
+  const cardAnim = useAnimatedValue(0);
 
   useEffect(() => {
     Animated.timing(backdrop, {

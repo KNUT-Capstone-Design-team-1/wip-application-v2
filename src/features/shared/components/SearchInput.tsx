@@ -4,9 +4,10 @@ import {
   StyleProp,
   StyleSheet,
   TextInput,
+  type TextInputInstance,
   TouchableOpacity,
   View,
-  ViewStyle,
+  type ViewStyle,
 } from 'react-native';
 import { CircleX, Search } from 'lucide-react-native';
 import { COLOR, COLOR_LINE, COLOR_TEXT } from '@constants/color';
@@ -36,7 +37,7 @@ const SearchInput = ({
   maxLength = 50,
   containerStyle,
 }: ISearchInputProps) => {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [isFocused, setIsFocused] = useState(false);
 
   const handleClear = useCallback(() => {

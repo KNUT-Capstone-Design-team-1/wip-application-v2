@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { COLOR, COLOR_BG, COLOR_LINE, COLOR_TEXT } from '@constants/color';
-import { fontPx, px } from '@utils/responsive';
+import { px } from '@utils/responsive';
 
 export const styles = StyleSheet.create({
   searchItemWrapper: {

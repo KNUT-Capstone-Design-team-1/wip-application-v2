@@ -9,46 +9,52 @@ import logger from '@utils/logger';
 
 const PAGE_LIMIT = 30;
 
+interface ISubmittedQuery {
+  params: TFunctionalFoodSearchParam;
+  seq: number;
+}
+
+const INITIAL_QUERY: ISubmittedQuery = {
+  params: { keyword: '', manufacturer: '', productForm: '' },
+  seq: 0,
+};
+
 /** 마지막으로 제출한 검색 조건으로 페이지를 이어 읽고 오래된 응답은 무시한다. */
 export const useFunctionalFoodSearch = () => {
   const { showToast } = useToast();
   const [nameKeyword, setNameKeyword] = useState('');
   const [manufacturer, setManufacturer] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [submittedQuery, setSubmittedQuery] =
+    useState<ISubmittedQuery>(INITIAL_QUERY);
   const [items, setItems] = useState<IHealthFunctionalFoodRawMaterial[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
+  // 초기 마운트부터 기본 검색이 실행되므로 true로 시작해 빈 목록 깜빡임 방지
+  const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const requestId = useRef(0);
   const pending = useRef(false);
-  const activeParams = useRef<TFunctionalFoodSearchParam>({});
   const hasMore = items.length < totalCount;
 
-  const runSearch = useCallback(
-    async (keyword: string, mfg: string, productForm: string) => {
-      const id = ++requestId.current;
-      pending.current = true;
-      activeParams.current = {
-        keyword: keyword.trim(),
-        manufacturer: mfg.trim(),
-        productForm,
-      };
-      setIsLoading(true);
-      setIsLoadingMore(false);
-      try {
-        const [list, count] = await Promise.all([
-          FunctionalFoodQuery.getFunctionalFoods(activeParams.current, {
-            page: 1,
-            limit: PAGE_LIMIT,
-          }),
-          FunctionalFoodQuery.getFunctionalFoodsCount(activeParams.current),
-        ]);
+  useEffect(() => {
+    const id = ++requestId.current;
+    pending.current = true;
+
+    Promise.all([
+      FunctionalFoodQuery.getFunctionalFoods(submittedQuery.params, {
+        page: 1,
+        limit: PAGE_LIMIT,
+      }),
+      FunctionalFoodQuery.getFunctionalFoodsCount(submittedQuery.params),
+    ])
+      .then(([list, count]) => {
         if (id !== requestId.current) return;
         setItems(list);
         setTotalCount(count);
         setPage(1);
-      } catch (error) {
+      })
+      .catch((error) => {
         if (id !== requestId.current) return;
         logger.error('[FUNCTIONAL-FOOD-SEARCH] ' + String(error));
         showToast({
@@ -57,24 +63,44 @@ export const useFunctionalFoodSearch = () => {
         });
         setItems([]);
         setTotalCount(0);
-      } finally {
+      })
+      .finally(() => {
         if (id === requestId.current) {
           pending.current = false;
           setIsLoading(false);
         }
-      }
+      });
+
+    return () => {
+      requestId.current += 1;
+    };
+  }, [submittedQuery, showToast]);
+
+  const submitSearch = useCallback(
+    (keyword: string, mfg: string, productForm: string) => {
+      setIsLoading(true);
+      setIsLoadingMore(false);
+      // seq를 증가시켜 동일 조건 재검색(에러 후 재시도 포함)도 Effect를 트리거
+      setSubmittedQuery((prev) => ({
+        params: {
+          keyword: keyword.trim(),
+          manufacturer: mfg.trim(),
+          productForm,
+        },
+        seq: prev.seq + 1,
+      }));
     },
-    [showToast],
+    [],
   );
 
   const loadMore = useCallback(async () => {
-    if (pending.current || !hasMore) return;
+    if (pending.current || !hasMore || isLoading) return;
     pending.current = true;
     setIsLoadingMore(true);
     const id = requestId.current;
     try {
       const list = await FunctionalFoodQuery.getFunctionalFoods(
-        activeParams.current,
+        submittedQuery.params,
         { page: page + 1, limit: PAGE_LIMIT },
       );
       if (id !== requestId.current) return;
@@ -88,28 +114,20 @@ export const useFunctionalFoodSearch = () => {
         setIsLoadingMore(false);
       }
     }
-  }, [hasMore, page]);
+  }, [hasMore, isLoading, page, submittedQuery.params]);
 
   const onSubmitSearch = useCallback(() => {
-    void runSearch(nameKeyword, manufacturer, selectedCategory);
-  }, [runSearch, nameKeyword, manufacturer, selectedCategory]);
+    submitSearch(nameKeyword, manufacturer, selectedCategory);
+  }, [submitSearch, nameKeyword, manufacturer, selectedCategory]);
+
   const onSelectCategory = useCallback(
     (category: string) => {
       const nextCategory = selectedCategory === category ? '' : category;
       setSelectedCategory(nextCategory);
-      void runSearch(nameKeyword, manufacturer, nextCategory);
+      submitSearch(nameKeyword, manufacturer, nextCategory);
     },
-    [runSearch, nameKeyword, manufacturer, selectedCategory],
+    [submitSearch, nameKeyword, manufacturer, selectedCategory],
   );
-
-  useEffect(() => {
-    void runSearch('', '', '');
-    return () => {
-      requestId.current += 1;
-    };
-    // 최초 마운트에서만 기본 검색을 실행한다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return {
     nameKeyword,

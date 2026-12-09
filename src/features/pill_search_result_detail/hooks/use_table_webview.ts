@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import { useTableKeywordTargets } from './use_table_keyword_targets';
@@ -27,7 +27,10 @@ export const useTableWebView = (
   }, [html, keywords]);
   const { documentId, source } = document;
   const currentDocumentId = useRef(documentId);
-  currentDocumentId.current = documentId;
+  useEffect(() => {
+    currentDocumentId.current = documentId;
+  }, [documentId]);
+
   const { wrapper, webView, updateMatches, complete, fail } =
     useTableKeywordTargets(html, documentId, targetId);
 

@@ -4,7 +4,7 @@ import { px } from '@utils/responsive';
 
 export const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: COLOR_BG['overlay'],
     justifyContent: 'center',
     alignItems: 'center',

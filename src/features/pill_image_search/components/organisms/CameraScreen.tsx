@@ -8,8 +8,7 @@ import { CameraHeader } from '../molecules/CameraHeader';
 import { CameraCaptureButton } from '../molecules/CameraCaptureButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillImageActions } from '@features/pill_image_search/hooks/usePillImageActions';
-import { useRouter } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 // 카메라 촬영 화면 (Expo Router fullScreenModal 라우트)
@@ -19,7 +18,8 @@ const CameraScreen = () => {
   const insets = useSafeAreaInsets();
 
   // 카메라 기기 설정 및 권한 훅
-  const { device, format, getGuideWidth } = useCameraConfig();
+  const { device, photoOutput, getGuideWidth, onConfigured } =
+    useCameraConfig();
 
   const { handleCameraCapture } = usePillImageActions();
 
@@ -28,7 +28,8 @@ const CameraScreen = () => {
   }, [router]);
 
   // 사진 촬영 로직 훅
-  const { cameraRef, capturePhoto, isProcessing } = useCameraCapture({
+  const { capturePhoto, isProcessing } = useCameraCapture({
+    photoOutput,
     onCapture: handleCameraCapture,
   });
 
@@ -53,15 +54,14 @@ const CameraScreen = () => {
       <View style={styles.guideOverlay}>
         {/* 실제 카메라 렌즈 뷰 */}
         <Camera
-          ref={cameraRef}
           style={StyleSheet.absoluteFill}
           device={device}
           isActive={isFocused}
-          photo={true}
-          format={format}
-          photoQualityBalance="balanced"
+          outputs={[photoOutput]}
           resizeMode="cover"
-          androidPreviewViewType="texture-view"
+          implementationMode="compatible" // v4의 texture-view
+          onConfigured={onConfigured}
+          enableNativeTapToFocusGesture={true}
         />
         {/* 촬영 규격 가이드 테두리 */}
         <View style={[styles.guideView, { width: getGuideWidth() }]}>

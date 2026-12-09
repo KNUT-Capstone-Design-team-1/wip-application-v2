@@ -1,5 +1,5 @@
-import type { MutableRefObject } from 'react';
-import type { View } from 'react-native';
+import type { RefObject } from 'react';
+import type { ViewInstance } from 'react-native';
 
 /**
  * `<GuideTarget id>` 들이 자신의 View ref 를 등록하는 **모듈 레벨 Map**.
@@ -13,11 +13,14 @@ import type { View } from 'react-native';
  * 콘텐츠 로딩, 키보드, 폰트/이미지 지연 로드, 애니메이션 종료 등으로 타겟이 리사이즈되면
  * `GuideTarget` 이 이 알림을 쏘고 `useGuideMeasure` 가 받아 홀을 다시 그린다.
  */
-const targets = new Map<string, MutableRefObject<View | null>>();
+const targets = new Map<string, RefObject<ViewInstance | null>>();
 const layoutListeners = new Map<string, Set<() => void>>();
 
 /** 타겟 등록 — 보통 `<GuideTarget>` 또는 `useGuideTarget` 이 호출 */
-export function registerTarget(id: string, ref: MutableRefObject<View | null>) {
+export function registerTarget(
+  id: string,
+  ref: RefObject<ViewInstance | null>,
+) {
   targets.set(id, ref);
 }
 
@@ -27,7 +30,7 @@ export function registerTarget(id: string, ref: MutableRefObject<View | null>) {
  */
 export function unregisterTarget(
   id: string,
-  ref: MutableRefObject<View | null>,
+  ref: RefObject<ViewInstance | null>,
 ) {
   if (targets.get(id) === ref) {
     targets.delete(id);
@@ -35,7 +38,9 @@ export function unregisterTarget(
 }
 
 /** 측정 시점에 오버레이가 조회. 등록이 아직 없으면 `null` */
-export function getTargetRef(id: string): MutableRefObject<View | null> | null {
+export function getTargetRef(
+  id: string,
+): RefObject<ViewInstance | null> | null {
   return targets.get(id) ?? null;
 }
 

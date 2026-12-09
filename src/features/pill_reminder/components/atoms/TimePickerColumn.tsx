@@ -1,5 +1,10 @@
 import React, { RefObject } from 'react';
-import { View, TouchableOpacity, TextInput } from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  TextInput,
+  type TextInputInstance,
+} from 'react-native';
 import { BaseText } from '@components/common/BaseText';
 import { styles } from '@features/pill_reminder/styles/molecules/TimePickerModal';
 
@@ -7,7 +12,7 @@ interface ITimePickerColumnProps {
   unitLabel: '시' | '분';
   value: string;
   isActive: boolean;
-  inputRef: RefObject<TextInput | null>;
+  inputRef: RefObject<TextInputInstance | null>;
   onFocus: () => void;
   onChangeText: (text: string) => void;
   onBlur: () => void;

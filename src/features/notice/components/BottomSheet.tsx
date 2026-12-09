@@ -6,8 +6,9 @@ import {
   Dimensions,
   BackHandler,
   Platform,
+  useAnimatedValue,
 } from 'react-native';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type ViewToken } from '@shopify/flash-list';
 import { styles } from '../styles/BottomSheet';
 import { useBottomSheet } from '../hooks/use_bottom_sheet';
 import { IBottomSheetProps, INoticeData } from '../types/notice_type';
@@ -17,6 +18,7 @@ import BottomSheetPagination from './BottomSheetPagination';
 import BottomSheetControl from './BottomSheetControl';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 50 };
 
 const BottomSheet = ({
   data,
@@ -25,19 +27,19 @@ const BottomSheet = ({
 }: IBottomSheetProps) => {
   const insets = useSafeAreaInsets();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const slideAnim = useAnimatedValue(SCREEN_HEIGHT);
   const isClosing = useRef(false);
   const { moveToDetailContent } = useBottomSheet();
 
-  const viewabilityConfig = useRef({
-    viewAreaCoveragePercentThreshold: 50,
-  }).current;
-
-  const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
-    if (viewableItems.length > 0) {
-      setCurrentIndex(viewableItems[0].index);
-    }
-  }).current;
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken<INoticeData>[] }) => {
+      const firstIndex = viewableItems[0]?.index;
+      if (firstIndex != null) {
+        setCurrentIndex(firstIndex);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     // 모달 열릴 때 위로 슬라이드
@@ -47,7 +49,7 @@ const BottomSheet = ({
       tension: 65,
       friction: 11,
     }).start();
-  }, []);
+  }, [slideAnim]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -149,7 +151,7 @@ const BottomSheet = ({
           keyExtractor={(_, index) => index.toString()}
           renderItem={renderItem}
           onViewableItemsChanged={onViewableItemsChanged}
-          viewabilityConfig={viewabilityConfig}
+          viewabilityConfig={VIEWABILITY_CONFIG}
           style={styles.flatList}
         />
         <BottomSheetControl

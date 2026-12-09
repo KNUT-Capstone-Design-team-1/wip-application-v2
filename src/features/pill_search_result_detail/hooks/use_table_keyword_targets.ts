@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import WebView from 'react-native-webview';
 import { useKeywordNavigationContext } from './use_keyword_navigation_context';
 import type { KeywordTarget } from '../types/keyword_navigation_type';
@@ -19,19 +19,17 @@ export const useTableKeywordTargets = (
   const {
     controller: { register },
   } = useKeywordNavigationContext();
-  const wrapper = useRef<View>(null);
-  const webView = useRef<WebView>(null);
-  // source가 바뀌면 결과와 대기 상태도 새 세대의 객체로 분리한다.
-  const documentState = useMemo(
-    () => ({
-      matches: [] as TableKeywordMatch[],
-      readiness: createTableLoadState(),
-    }),
-    // 문서 세대가 바뀔 때만 검색 결과와 준비 상태를 초기화한다.
+  const wrapper = useRef<ViewInstance>(null);
+  const webView = useRef<WebView<Record<string, unknown>>>(null);
+  // 문서 세대(documentId)별로 검색 결과를 격리 저장해 이전 세대 콜백의 오염을 막는다.
+  const matchesByDocument = useRef(new Map<string, TableKeywordMatch[]>());
+  // source가 바뀌면 대기 상태도 새 세대의 객체로 분리한다.
+  const readiness = useMemo(
+    () => createTableLoadState(),
+    // 문서 세대가 바뀔 때만 준비 상태를 초기화한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [documentId],
   );
-  const { readiness } = documentState;
 
   // 현재 표의 검색 결과 측정.
   const measureTargets = useCallback(
@@ -47,7 +45,9 @@ export const useTableKeywordTargets = (
         }
 
         nativeWrapper.measureInWindow((_x, y) => {
-          const targets = documentState.matches
+          const currentMatches =
+            matchesByDocument.current.get(documentId) ?? [];
+          const targets = currentMatches
             .filter((match) =>
               match.keywords.some((keyword) =>
                 searchKeywords.includes(keyword),
@@ -68,7 +68,7 @@ export const useTableKeywordTargets = (
           resolve(targets);
         });
       }),
-    [targetId, documentState],
+    [targetId, documentId],
   );
 
   useEffect(() => {
@@ -100,13 +100,20 @@ export const useTableKeywordTargets = (
     });
   }, [html, targetId, register, readiness, measureTargets]);
 
-  useEffect(() => readiness.cancel, [readiness]);
+  useEffect(() => {
+    const store = matchesByDocument.current;
+
+    return () => {
+      store.delete(documentId);
+      readiness.cancel();
+    };
+  }, [documentId, readiness]);
 
   const updateMatches = useCallback(
     (items: TableKeywordMatch[]) => {
-      documentState.matches = items;
+      matchesByDocument.current.set(documentId, items);
     },
-    [documentState],
+    [documentId],
   );
 
   return {

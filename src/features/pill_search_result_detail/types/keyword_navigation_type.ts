@@ -1,5 +1,5 @@
 import { RefObject } from 'react';
-import { ScrollView } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import type { createKeywordNavigationStore } from '../store/keyword_navigation_store';
 import { createKeywordNavigationController } from '../utils/keyword_navigation_controller';
 
@@ -45,9 +45,12 @@ export interface KeywordNavigationOptions {
   onSearchUnavailable: (reason: 'timeout' | 'error') => void;
   getKeywords: () => readonly string[];
   setAvailability: (availability: KeywordNavigationAvailability) => void;
+  nextFrame: () => Promise<void>;
+}
+
+export interface KeywordScrollTarget {
   getViewportY: () => Promise<number>;
   scrollTo: (y: number) => void;
-  nextFrame: () => Promise<void>;
 }
 
 export interface KeywordMatch {
@@ -90,6 +93,6 @@ export type KeywordNavigationStore = ReturnType<
 
 export interface KeywordNavigationScope {
   store: KeywordNavigationStore;
-  scrollRef: RefObject<ScrollView | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
   controller: ReturnType<typeof createKeywordNavigationController>;
 }

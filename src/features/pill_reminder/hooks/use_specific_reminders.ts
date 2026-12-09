@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { IPillReminder } from '@features/pill_reminder/types/pill_reminder_type';
 import { pillReminderService } from '@features/pill_reminder/services/pill_reminder_service';
 import { router } from 'expo-router';
@@ -11,24 +11,34 @@ export const useSpecificReminders = (
 ) => {
   const [reminders, setReminders] = useState<IPillReminder[]>([]);
 
-  // 특정 알약 알림 데이터 로드
-  const loadSpecificReminders = useCallback(async () => {
-    try {
-      const data = await pillReminderService.getRemindersByItemSeq(itemSeq);
-      setReminders(data);
-    } catch {
-      setReminders([]);
-    }
-  }, [itemSeq]);
-
-  // 바텀시트 열릴 때 데이터 로드
+  // 바텀시트 열릴 때 특정 알약 알림 데이터 로드
   useEffect(() => {
     const shouldSkipLoading = !visible || !itemSeq;
     if (shouldSkipLoading) {
       return;
     }
+
+    let cancelled = false;
+
+    const loadSpecificReminders = async () => {
+      try {
+        const data = await pillReminderService.getRemindersByItemSeq(itemSeq);
+        if (!cancelled) {
+          setReminders(data);
+        }
+      } catch {
+        if (!cancelled) {
+          setReminders([]);
+        }
+      }
+    };
+
     loadSpecificReminders();
-  }, [visible, itemSeq, loadSpecificReminders]);
+
+    return () => {
+      cancelled = true; // race condition 방지 ( getRemindersByItemSeq delay 시 발생하는 문제)
+    };
+  }, [visible, itemSeq]);
 
   // 알림 선택 시 수정 화면 이동
   const handleSelectReminder = (reminderId: number) => {

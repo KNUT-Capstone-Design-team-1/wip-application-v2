@@ -4,7 +4,7 @@
   },
   "build": {
     "base": {
-      "node": "20.19.4"
+      "node": "22.22.1"
     },
     "production": {
       "extends": "base",

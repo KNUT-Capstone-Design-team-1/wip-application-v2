@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import {
   registerTarget,
   unregisterTarget,
@@ -16,7 +16,7 @@ import {
  *   부모의 `autoStart` 가 돌 시점엔 이미 레지스트리가 채워져 있음.
  */
 export function useGuideTarget(id: string) {
-  const ref = useRef<View | null>(null);
+  const ref = useRef<ViewInstance | null>(null);
 
   useEffect(() => {
     registerTarget(id, ref);

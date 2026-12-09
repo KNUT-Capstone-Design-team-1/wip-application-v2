@@ -18,10 +18,15 @@ const PharmacyClusterMarker = ({
 }: IPharmacyClusterMarkerProps) => {
   const markerRef = useRef<MapMarker>(null);
   const [tracksViewChanges, setTracksViewChanges] = useState(true);
+  const [prevCount, setPrevCount] = useState(count);
+
+  if (count !== prevCount) {
+    setPrevCount(count);
+    setTracksViewChanges(true);
+  }
 
   // count 변경 시 스냅샷 재캡처
   useEffect(() => {
-    setTracksViewChanges(true);
     markerRef.current?.redraw();
 
     const timer = setTimeout(() => {

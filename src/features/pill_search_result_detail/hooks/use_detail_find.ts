@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, type TextInput } from 'react-native';
+import { Keyboard, type TextInputInstance } from 'react-native';
 import { useStore } from 'zustand';
 import { useToast } from '@hooks/use_toast';
 import type { KeywordSearchRequest } from '../types/keyword_navigation_type';
@@ -10,8 +10,8 @@ export const useDetailFind = () => {
   const { store, controller } = useKeywordNavigationContext();
   const { showToast } = useToast();
   const searchRequest = useStore(store, (state) => state.searchRequest);
-  const inputRef = useRef<TextInput>(null);
-  const autoFocus = useRef(!searchRequest).current;
+  const inputRef = useRef<TextInputInstance>(null);
+  const [autoFocus] = useState(() => !searchRequest); // lazy initializer
   const [query, setQuery] = useState(searchRequest?.query ?? '');
   const queryRef = useRef(query);
   const activeSearch = useRef<KeywordSearchRequest | null>(null);
