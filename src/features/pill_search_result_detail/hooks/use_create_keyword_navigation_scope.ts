@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useToast } from '@hooks/use_toast';
 import type { ScrollViewInstance } from 'react-native';
 import { createKeywordNavigationStore } from '../store/keyword_navigation_store';
@@ -33,7 +33,7 @@ const measureScrollViewport = (
 export const useCreateKeywordNavigationScope = (): KeywordNavigationScope => {
   const { showToast } = useToast();
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const store = useMemo(createKeywordNavigationStore, []);
+  const store = useMemo(() => createKeywordNavigationStore(), []);
   const controller = useMemo(
     () =>
       createKeywordNavigationController({
@@ -49,11 +49,16 @@ export const useCreateKeywordNavigationScope = (): KeywordNavigationScope => {
         setAvailability: (availability) =>
           store.getState().setAvailability(availability),
         nextFrame: waitForNativeLayout,
-        getViewportY: () => measureScrollViewport(scrollRef.current),
-        scrollTo: (y) => scrollRef.current?.scrollTo({ y, animated: false }),
       }),
     [store, showToast],
   );
+
+  useEffect(() => {
+    return controller.registerScroll({
+      getViewportY: () => measureScrollViewport(scrollRef.current),
+      scrollTo: (y) => scrollRef.current?.scrollTo({ y, animated: false }),
+    });
+  }, [controller]);
 
   return useMemo(() => ({ store, scrollRef, controller }), [store, controller]);
 };

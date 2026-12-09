@@ -1,6 +1,5 @@
 import { initDatabase } from '@services/database';
 import { AppConfigService } from '@services/index';
-import logger from '@utils/logger';
 import { IUpdateProgress, IUpdateNeeded } from '../types';
 import { getRequiredDatabaseUpdates } from '../utils/updateCheck';
 import { databaseDownloadService } from './database_download_service';

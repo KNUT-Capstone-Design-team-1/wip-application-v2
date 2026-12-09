@@ -183,7 +183,14 @@ export const usePillImageActions = () => {
     } else {
       setShowPermissionAlert(true);
     }
-  }, [hasPermission, requestPermission, setShowPermissionAlert]);
+  }, [
+    hasPermission,
+    requestPermission,
+    setShowPermissionAlert,
+    checkEmptySlotDirection,
+    router,
+    setDirection,
+  ]);
 
   // '앨범에서 선택하기' 버튼 클릭 핸들러
   const handleAlbumPress = useCallback(async () => {
@@ -307,6 +314,8 @@ export const usePillImageActions = () => {
     setSearchParam,
     setTotalDataCount,
     showInterstitial,
+    showToast,
+    router,
   ]);
 
   return {

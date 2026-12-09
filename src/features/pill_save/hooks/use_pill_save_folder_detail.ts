@@ -7,7 +7,8 @@ import { useCommonModalStore } from '@store/common_modal_store';
 // 특정 폴더 내부의 알약 목록 관리 및 다중 선택(이동/복사/삭제) 로직 커스텀 훅 (Presentation Layer)
 export const usePillSaveFolderDetail = (folderId: number) => {
   const [pillSaveData, setPillSaveData] = useState<IPillSaveData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
   const [isEditing, setIsEditing] = useState(false);
   const [selectedSeqs, setSelectedSeqs] = useState<string[]>([]);
@@ -17,24 +18,38 @@ export const usePillSaveFolderDetail = (folderId: number) => {
 
   const { showToast } = useToast();
 
-  // 폴더 내 알약 목록 불러오기
-  const loadData = useCallback(async () => {
-    const isInvalidFolderId = isNaN(folderId);
+  const currentKey = isNaN(folderId) ? null : `${folderId}:${reloadKey}`;
 
-    if (isInvalidFolderId) {
+  // 폴더 ID 변경 또는 재조회 요청 시 알약 목록 불러오기
+  useEffect(() => {
+    if (isNaN(folderId)) {
       return;
     }
 
-    setLoading(true);
-    const data = await pillSaveService.getPillsByFolder(folderId);
-    setPillSaveData(data);
-    setLoading(false);
-  }, [folderId]);
+    let cancelled = false;
+    const requestKey = `${folderId}:${reloadKey}`;
 
-  // 폴더 ID 변경 시 데이터 재호출
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+    const fetchPills = async () => {
+      try {
+        const data = await pillSaveService.getPillsByFolder(folderId);
+        if (!cancelled) {
+          setPillSaveData(data);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadedKey(requestKey);
+        }
+      }
+    };
+
+    fetchPills();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [folderId, reloadKey]);
+
+  const loading = currentKey !== null && loadedKey !== currentKey;
 
   // 편집 모드 켜기/끄기 토글
   const toggleEdit = useCallback(() => {
@@ -107,8 +122,8 @@ export const usePillSaveFolderDetail = (folderId: number) => {
     setIsModalVisible(false);
     setIsEditing(false);
     setSelectedSeqs([]);
-    loadData();
-  }, [loadData]);
+    setReloadKey((prev) => prev + 1);
+  }, []);
 
   // 선택된 알약들 일괄 삭제 처리 핸들러
   const handleMultipleDelete = useCallback(() => {

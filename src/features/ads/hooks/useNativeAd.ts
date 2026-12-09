@@ -124,7 +124,18 @@ export const useNativeAd = (
     onNoFill,
     onError,
   });
-  optionsRef.current = {
+
+  useEffect(() => {
+    optionsRef.current = {
+      adUnitId,
+      requestOptions,
+      autoLoad,
+      cacheKey,
+      keepAlive,
+      onNoFill,
+      onError,
+    };
+  }, [
     adUnitId,
     requestOptions,
     autoLoad,
@@ -132,7 +143,7 @@ export const useNativeAd = (
     keepAlive,
     onNoFill,
     onError,
-  };
+  ]);
 
   // 광고 객체 파괴 및 메모리 해제 헬퍼
   const destroyCurrentAd = useCallback(() => {

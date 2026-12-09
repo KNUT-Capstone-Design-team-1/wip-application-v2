@@ -49,6 +49,7 @@ const FunctionalFoodDetailScreen = () => {
     : params.reportNumber;
   const { data, classifications, isLoading } =
     useFunctionalFoodDetail(reportNumber);
+  const productName = data?.PRDLST_NM;
   const { setTitle, resetTitle } = useHeaderTitleStore();
   const handleStockInquiry = useCallback(() => {
     if (!data) return;
@@ -59,11 +60,12 @@ const FunctionalFoodDetailScreen = () => {
       entpName: data.BSSH_NM,
     });
   }, [data]);
+
   useFocusEffect(
     useCallback(() => {
-      if (data?.PRDLST_NM) setTitle(data.PRDLST_NM);
+      if (productName) setTitle(productName);
       return resetTitle;
-    }, [data?.PRDLST_NM, setTitle, resetTitle]),
+    }, [productName, setTitle, resetTitle]),
   );
 
   if (isLoading)

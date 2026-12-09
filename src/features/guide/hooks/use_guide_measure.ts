@@ -65,10 +65,7 @@ export function useGuideMeasure(
   const [cardHeight, setCardHeight] = useState(0);
 
   useEffect(() => {
-    if (!step) {
-      setRect((prev) => (prev === null ? prev : null));
-      return;
-    }
+    if (!step) return;
 
     let tries = 0;
     let scrolled = false;
@@ -132,7 +129,7 @@ export function useGuideMeasure(
 
   return {
     overlayRef,
-    rect,
+    rect: step ? rect : null,
     cardHeight,
     onCardLayout,
     windowWidth,

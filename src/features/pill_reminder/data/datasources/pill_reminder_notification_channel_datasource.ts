@@ -1,5 +1,10 @@
 import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
+import {
+  AndroidImportance,
+  AndroidNotificationVisibility,
+  setNotificationCategoryAsync,
+  setNotificationChannelAsync,
+} from 'expo-notifications';
 import {
   CHANNEL_VIBRATION_PATTERN,
   NOTIFICATION_ACTION_CONFIRM,
@@ -16,38 +21,31 @@ export const pillReminderNotificationChannelDataSource = {
   // Android 채널 및 인터랙티브 알림 카테고리를 설정한다.
   async setNotificationChannel() {
     try {
-      await Notifications.setNotificationCategoryAsync(
-        NOTIFICATION_CATEGORY_REMINDER,
-        [
-          {
-            identifier: NOTIFICATION_ACTION_CONFIRM,
-            buttonTitle: '복용 완료',
-            options: { opensAppToForeground: true },
-          },
-          {
-            identifier: NOTIFICATION_ACTION_SNOOZE,
-            buttonTitle: '5분 뒤 다시 알림',
-            options: { opensAppToForeground: true },
-          },
-        ],
-      );
+      await setNotificationCategoryAsync(NOTIFICATION_CATEGORY_REMINDER, [
+        {
+          identifier: NOTIFICATION_ACTION_CONFIRM,
+          buttonTitle: '복용 완료',
+          options: { opensAppToForeground: true },
+        },
+        {
+          identifier: NOTIFICATION_ACTION_SNOOZE,
+          buttonTitle: '5분 뒤 다시 알림',
+          options: { opensAppToForeground: true },
+        },
+      ]);
 
       const isAndroid = Platform.OS === 'android';
       if (isAndroid) {
-        await Notifications.setNotificationChannelAsync(
-          NOTIFICATION_CHANNEL_ID,
-          {
-            name: NOTIFICATION_CHANNEL_NAME,
-            importance: Notifications.AndroidImportance.MAX,
-            vibrationPattern: CHANNEL_VIBRATION_PATTERN,
-            lightColor: NOTIFICATION_LIGHT_COLOR,
-            enableVibrate: true,
-            showBadge: true,
-            lockscreenVisibility:
-              Notifications.AndroidNotificationVisibility.PUBLIC,
-            bypassDnd: false,
-          },
-        );
+        await setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
+          name: NOTIFICATION_CHANNEL_NAME,
+          importance: AndroidImportance.MAX,
+          vibrationPattern: CHANNEL_VIBRATION_PATTERN,
+          lightColor: NOTIFICATION_LIGHT_COLOR,
+          enableVibrate: true,
+          showBadge: true,
+          lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+          bypassDnd: false,
+        });
       }
     } catch (e) {
       logger.error(

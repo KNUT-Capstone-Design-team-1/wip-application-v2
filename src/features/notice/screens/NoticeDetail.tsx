@@ -23,7 +23,7 @@ const NoticeDetail = () => {
     return () => {
       resetTitle();
     };
-  }, []);
+  }, [notice, resetTitle, setTitle]);
 
   if (!notice) {
     return null;

@@ -38,7 +38,6 @@ const BottomTab = ({
     >
       <View style={styles.bottomTabList}>
         {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
           const isFocused = state.index === index;
 
           // Find matching config for icons and labels

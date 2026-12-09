@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { pillSaveService } from '@features/pill_save/services/pill_save_service';
 import {
   IPillSaveOperationItem,
@@ -23,6 +23,24 @@ interface UseFolderSelectModalProps {
   onClose: () => void;
 }
 
+// 폴더 목록을 조회하고 이동/복사 모드의 현재 폴더를 최상단에 배치한다.
+const fetchOrderedFolders = async (
+  mode: 'save' | 'move' | 'copy',
+  sourceId?: number,
+): Promise<ISavedFolderWithMeta[]> => {
+  let data = await pillSaveService.getFolders();
+
+  const isMoveOrCopyMode = mode === 'move' || mode === 'copy';
+  if (isMoveOrCopyMode && sourceId !== undefined) {
+    const sourceFolder = data.find((f) => f.id === sourceId);
+    if (sourceFolder) {
+      data = [sourceFolder, ...data.filter((f) => f.id !== sourceId)];
+    }
+  }
+
+  return data;
+};
+
 // 알약 보관 폴더 선택 모달의 비즈니스 로직 커스텀 훅 (Presentation Layer)
 export const useFolderSelectModal = ({
   isVisible,
@@ -37,7 +55,9 @@ export const useFolderSelectModal = ({
 }: UseFolderSelectModalProps) => {
   const [folders, setFolders] = useState<ISavedFolderWithMeta[]>([]);
 
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectedIds, setSelectedIds] = useState<number[]>(() =>
+    initialSelectedIds.length > 0 ? initialSelectedIds : [],
+  );
   const [isAdding, setIsAdding] = useState(false);
 
   const [newFolderName, setNewFolderName] = useState('');
@@ -45,61 +65,53 @@ export const useFolderSelectModal = ({
 
   const { showToast } = useToast();
 
-  // 폴더 목록을 조회하고 이동/복사 모드의 현재 폴더를 앞에 배치한다.
-  const loadFolders = useCallback(async () => {
-    let data = await pillSaveService.getFolders();
+  const [prevVisible, setPrevVisible] = useState(isVisible);
+  const hasNoInitialIds = initialSelectedIds.length === 0;
 
-    // 이동이나 복사 모드일 때 현재 폴더(sourceId)를 최상단에 고정
-    const isMoveOrCopyMode = mode === 'move' || mode === 'copy';
-    const hasSourceId = sourceId !== undefined;
-
-    if (isMoveOrCopyMode && hasSourceId) {
-      const sourceFolder = data.find((f) => f.id === sourceId);
-
-      if (sourceFolder) {
-        data = [sourceFolder, ...data.filter((f) => f.id !== sourceId)];
-      }
+  // 모달이 닫힘 -> 열림으로 전환될 때 커밋 전에 UI 상태 즉시 초기화
+  if (isVisible !== prevVisible) {
+    setPrevVisible(isVisible);
+    if (isVisible) {
+      setSelectedIds(hasNoInitialIds ? [] : initialSelectedIds);
+      setIsAdding(false);
+      setNewFolderName('');
+      setIsSaving(false);
     }
+  }
 
-    setFolders(data);
-  }, [mode, sourceId]);
-
-  // 모달 열릴 때 초기 상태 및 폴더 세팅
+  // 모달이 열릴 때 폴더 목록 조회 및 save 모드 기본 폴더 선택 (단일 DB 조회)
   useEffect(() => {
-    const isModalClosed = !isVisible;
-
-    if (isModalClosed) {
+    if (!isVisible) {
       return;
     }
 
-    loadFolders();
+    let cancelled = false;
 
-    const hasNoInitialIds = initialSelectedIds.length === 0;
+    const initFolders = async () => {
+      try {
+        const data = await fetchOrderedFolders(mode, sourceId);
+        if (cancelled) {
+          return;
+        }
+        setFolders(data);
 
-    if (hasNoInitialIds) {
-      const isSaveMode = mode === 'save';
-
-      if (isSaveMode) {
-        pillSaveService.getFolders().then((data) => {
+        if (hasNoInitialIds && mode === 'save') {
           const defaultFolder = data.find((f) => f.is_default);
-
-          if (!defaultFolder) {
-            return;
+          if (defaultFolder) {
+            setSelectedIds([defaultFolder.id]);
           }
-
-          setSelectedIds([defaultFolder.id]);
-        });
-      } else {
-        setSelectedIds([]);
+        }
+      } catch {
+        // ignore
       }
-    } else {
-      setSelectedIds(initialSelectedIds);
-    }
+    };
 
-    setIsAdding(false);
-    setNewFolderName('');
-    setIsSaving(false);
-  }, [isVisible, initialSelectedIds, loadFolders, mode]);
+    initFolders();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isVisible, hasNoInitialIds, mode, sourceId]);
 
   // 선택한 폴더를 저장 대상에 추가하거나 대상에서 제거한다.
   const toggleFolder = (id: number) => {
@@ -164,7 +176,8 @@ export const useFolderSelectModal = ({
       return;
     }
 
-    await loadFolders();
+    const updatedFolders = await fetchOrderedFolders(mode, sourceId);
+    setFolders(updatedFolders);
 
     setSelectedIds((prev) => {
       const isMoveMode = mode === 'move';

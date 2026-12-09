@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import {
   parse24To12,
   format12To24,
@@ -6,31 +6,21 @@ import {
 import { TPeriod } from '@features/pill_reminder/constants/pill_reminder_constant';
 
 interface IUseTimePickerStateParams {
-  visible: boolean;
   initialTime?: string;
 }
 
 // TimePickerModal 상태 관리 및 독립 증감/포맷팅 훅
 export const useTimePickerState = ({
-  visible,
   initialTime = '08:00',
 }: IUseTimePickerStateParams) => {
-  const [period, setPeriod] = useState<TPeriod>('오전');
-  const [hour, setHour] = useState('08');
-  const [minute, setMinute] = useState('00');
+  const [period, setPeriod] = useState<TPeriod>(
+    () => parse24To12(initialTime).period,
+  );
+  const [hour, setHour] = useState(() => parse24To12(initialTime).hour);
+  const [minute, setMinute] = useState(() => parse24To12(initialTime).minute);
   const [activeField, setActiveField] = useState<'hour' | 'minute' | null>(
     null,
   );
-
-  // 모달 열릴 때 초기 시간 파싱
-  useEffect(() => {
-    if (!visible) return;
-    const parsed = parse24To12(initialTime);
-    setPeriod(parsed.period);
-    setHour(parsed.hour);
-    setMinute(parsed.minute);
-    setActiveField(null);
-  }, [visible, initialTime]);
 
   // 시(Hour) 직접 입력 핸들러
   const handleHourChange = (text: string) => {

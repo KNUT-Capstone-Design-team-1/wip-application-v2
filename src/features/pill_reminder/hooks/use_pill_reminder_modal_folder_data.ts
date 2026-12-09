@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef, useEffectEvent } from 'react';
 import { IFolderTabOption } from '@features/pill_reminder/components/atoms/FolderSelectTabs';
 import { pillReminderService } from '@features/pill_reminder/services/pill_reminder_service';
 
@@ -27,8 +27,7 @@ export const usePillReminderModalFolderData = ({
   const [folderPills, setFolderPills] = useState<IPillSelectOption[]>([]);
 
   const prevVisibleRef = useRef<boolean>(false);
-  const onInitialFolderDetectedRef = useRef(onInitialFolderDetected);
-  onInitialFolderDetectedRef.current = onInitialFolderDetected;
+  const handleInitialFolderDetected = useEffectEvent(onInitialFolderDetected);
 
   // 모달이 열릴 때(visible: false -> true)만 폴더 목록 조회 및 기본 탭 설정
   useEffect(() => {
@@ -62,7 +61,7 @@ export const usePillReminderModalFolderData = ({
 
           if (matchedFolder) {
             setSelectedFolderId(matchedFolder.id);
-            onInitialFolderDetectedRef.current(matchedFolder.id);
+            handleInitialFolderDetected(matchedFolder.id);
             return;
           }
         }
@@ -73,9 +72,9 @@ export const usePillReminderModalFolderData = ({
         setSelectedFolderId(defaultFolder.id);
 
         if (hasInitialPills) {
-          onInitialFolderDetectedRef.current(defaultFolder.id);
+          handleInitialFolderDetected(defaultFolder.id);
         } else {
-          onInitialFolderDetectedRef.current(null);
+          handleInitialFolderDetected(null);
         }
       } catch {
         // ignore
@@ -85,16 +84,6 @@ export const usePillReminderModalFolderData = ({
     loadInitialFolders();
   }, [visible, selectedItemSeqs]);
 
-  // 특정 폴더 알약 목록 조회
-  const loadPillsForFolder = useCallback(async (folderId: number) => {
-    try {
-      const pills = await pillReminderService.getPillsByFolder(folderId);
-      setFolderPills(pills);
-    } catch {
-      setFolderPills([]);
-    }
-  }, []);
-
   // 선택된 폴더 ID 변경 시 알약 목록 재조회
   useEffect(() => {
     const shouldSkipLoad = !visible || selectedFolderId === null;
@@ -103,8 +92,27 @@ export const usePillReminderModalFolderData = ({
       return;
     }
 
+    let cancelled = false;
+
+    const loadPillsForFolder = async (folderId: number) => {
+      try {
+        const pills = await pillReminderService.getPillsByFolder(folderId);
+        if (!cancelled) {
+          setFolderPills(pills);
+        }
+      } catch {
+        if (!cancelled) {
+          setFolderPills([]);
+        }
+      }
+    };
+
     loadPillsForFolder(selectedFolderId);
-  }, [visible, selectedFolderId, loadPillsForFolder]);
+
+    return () => {
+      cancelled = true; // race condition 방지 (getPillsByFolder delay 시 발생하는 문제)
+    };
+  }, [visible, selectedFolderId]);
 
   // 폴더 탭 전환 핸들러
   const handleSelectFolder = (newFolderId: number) => {

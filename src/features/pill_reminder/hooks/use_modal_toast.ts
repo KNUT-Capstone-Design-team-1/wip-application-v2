@@ -1,11 +1,11 @@
 import { useState, useRef, useCallback } from 'react';
-import { Animated } from 'react-native';
+import { Animated, useAnimatedValue } from 'react-native';
 
 // 모달 내부에서 자연스럽게 페이드 인/아웃되는 토스트 훅
 export const useModalToast = () => {
   const [toastMessage, setToastMessage] = useState('');
   const [isToastVisible, setIsToastVisible] = useState(false);
-  const opacity = useRef(new Animated.Value(0)).current;
+  const opacity = useAnimatedValue(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const showModalToast = useCallback(

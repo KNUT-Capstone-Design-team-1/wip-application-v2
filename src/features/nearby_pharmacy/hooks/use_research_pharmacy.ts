@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useRef } from 'react';
+import { useMemo, useCallback, useRef, useEffect } from 'react';
 import { Region } from 'react-native-maps';
 import { nearbyPharmacyService } from '@features/nearby_pharmacy/services/nearby_pharmacy_service';
 import { usePharmacyToast } from '@features/nearby_pharmacy/hooks/use_pharmacy_toast';
@@ -30,7 +30,9 @@ export const useResearchPharmacy = (
 
   // 비동기 응답 시점의 최신 isOpenOnly 필터 상태 참조
   const isOpenOnlyRef = useRef(isOpenOnly);
-  isOpenOnlyRef.current = isOpenOnly;
+  useEffect(() => {
+    isOpenOnlyRef.current = isOpenOnly;
+  }, [isOpenOnly]);
 
   // 현재 뷰포트 이동량 기준 재검색 노출 여부 계산
   const shouldResearch = useMemo(() => {

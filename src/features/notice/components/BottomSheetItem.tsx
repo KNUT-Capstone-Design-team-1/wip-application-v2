@@ -2,7 +2,6 @@ import React, { memo } from 'react';
 import { View, TouchableOpacity, Dimensions } from 'react-native';
 import { BaseText } from '@components/common/BaseText';
 import { formatContents } from '@features/notice/utils/notice';
-import { px } from '@utils/responsive';
 import { styles } from '../styles/BottomSheet';
 import { INoticeData } from '../types/notice_type';
 

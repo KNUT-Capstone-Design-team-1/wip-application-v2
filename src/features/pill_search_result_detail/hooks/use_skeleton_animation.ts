@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Animated } from 'react-native';
+import { useEffect } from 'react';
+import { Animated, useAnimatedValue } from 'react-native';
 import {
   SKELETON_FADE_DURATION_MS,
   SKELETON_MIN_OPACITY,
@@ -7,7 +7,7 @@ import {
 
 // 스켈레톤 점멸 애니메이션·해제 관리.
 export const useSkeletonAnimation = () => {
-  const opacity = useRef(new Animated.Value(SKELETON_MIN_OPACITY)).current;
+  const opacity = useAnimatedValue(SKELETON_MIN_OPACITY);
 
   useEffect(() => {
     const animation = Animated.loop(

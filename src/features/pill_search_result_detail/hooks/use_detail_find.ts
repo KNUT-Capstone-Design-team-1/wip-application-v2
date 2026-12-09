@@ -11,7 +11,7 @@ export const useDetailFind = () => {
   const { showToast } = useToast();
   const searchRequest = useStore(store, (state) => state.searchRequest);
   const inputRef = useRef<TextInputInstance>(null);
-  const autoFocus = useRef(!searchRequest).current;
+  const [autoFocus] = useState(() => !searchRequest); // lazy initializer
   const [query, setQuery] = useState(searchRequest?.query ?? '');
   const queryRef = useRef(query);
   const activeSearch = useRef<KeywordSearchRequest | null>(null);

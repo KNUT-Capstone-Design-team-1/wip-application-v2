@@ -4,6 +4,7 @@ import type {
   KeywordNavigationOptions,
   KeywordNavigationDirection,
   KeywordMeasure,
+  KeywordScrollTarget,
   KeywordTarget,
 } from '../types/keyword_navigation_type';
 import {
@@ -19,6 +20,7 @@ export const createKeywordNavigationController = (
   const registry = new Map<string, KeywordMeasure>();
 
   const openers = new Set<(keywords: readonly string[]) => void>();
+  let scrollTarget: KeywordScrollTarget | null = null;
   let scrollY = 0;
   let cursorId: string | null = null;
   let sequence = 0;
@@ -63,7 +65,7 @@ export const createKeywordNavigationController = (
       return false;
     }
 
-    const viewportY = await options.getViewportY();
+    const viewportY = (await scrollTarget?.getViewportY()) ?? 0;
 
     const isStaleAfterViewport = request !== sequence;
 
@@ -150,7 +152,7 @@ export const createKeywordNavigationController = (
     cursorId = target.id;
     updateAvailability();
     scrollY = Math.max(0, target.y);
-    options.scrollTo(scrollY);
+    scrollTarget?.scrollTo(scrollY);
 
     return targets.length;
   };
@@ -187,6 +189,15 @@ export const createKeywordNavigationController = (
 
       return () => {
         openers.delete(open);
+      };
+    },
+    registerScroll: (target: KeywordScrollTarget) => {
+      scrollTarget = target;
+
+      return () => {
+        if (scrollTarget === target) {
+          scrollTarget = null;
+        }
       };
     },
     onScrollBeginDrag: () => {

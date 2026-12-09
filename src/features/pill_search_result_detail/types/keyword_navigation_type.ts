@@ -45,9 +45,12 @@ export interface KeywordNavigationOptions {
   onSearchUnavailable: (reason: 'timeout' | 'error') => void;
   getKeywords: () => readonly string[];
   setAvailability: (availability: KeywordNavigationAvailability) => void;
+  nextFrame: () => Promise<void>;
+}
+
+export interface KeywordScrollTarget {
   getViewportY: () => Promise<number>;
   scrollTo: (y: number) => void;
-  nextFrame: () => Promise<void>;
 }
 
 export interface KeywordMatch {

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type {
   StorageAdapter,
   GuideTheme,
@@ -59,22 +59,49 @@ export const GuideProvider: React.FC<GuideProviderProps> = ({
   tooltipMode = 'button',
   animation = 'fade',
 }) => {
-  const value = useMemo<GuideContextValue>(() => {
-    return {
-      storage: storage ?? createMemoryStorage(),
-      theme: resolveTheme(theme),
-      labels: resolveLabels(labels),
+  // storage 미주입 시 다른 prop 변경으로 인메모리 기록이 초기화되지 않도록 마운트 시 1회 생성
+  const [fallbackStorage] = useState(createMemoryStorage);
+
+  // theme/labels 는 객체 리터럴로 들어올 수 있어 직렬화 문자열을 기준으로 메모
+  const serializedTheme = JSON.stringify(theme);
+  const serializedLabels = JSON.stringify(labels);
+
+  const resolvedTheme = useMemo(
+    () =>
+      resolveTheme(
+        serializedTheme
+          ? (JSON.parse(serializedTheme) as GuideTheme)
+          : undefined,
+      ),
+    [serializedTheme],
+  );
+
+  const resolvedLabels = useMemo(
+    () =>
+      resolveLabels(
+        serializedLabels
+          ? (JSON.parse(serializedLabels) as GuideLabels)
+          : undefined,
+      ),
+    [serializedLabels],
+  );
+
+  const value = useMemo<GuideContextValue>(
+    () => ({
+      storage: storage ?? fallbackStorage,
+      theme: resolvedTheme,
+      labels: resolvedLabels,
       defaults: { tooltipMode, animation },
-    };
-    // theme/labels 는 객체 리터럴로 들어올 수 있어 JSON 기준으로 메모
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    storage,
-    JSON.stringify(theme),
-    JSON.stringify(labels),
-    tooltipMode,
-    animation,
-  ]);
+    }),
+    [
+      storage,
+      fallbackStorage,
+      resolvedTheme,
+      resolvedLabels,
+      tooltipMode,
+      animation,
+    ],
+  );
 
   return (
     <GuideContext.Provider value={value}>{children}</GuideContext.Provider>

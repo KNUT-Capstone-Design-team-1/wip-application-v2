@@ -1,4 +1,10 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useMemo,
+} from 'react';
 import {
   View,
   Animated,
@@ -11,6 +17,8 @@ import {
   useWindowDimensions,
   StyleSheet,
   PanResponder,
+  useAnimatedValue,
+  type GestureResponderHandlers,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from './styles/BaseBottomSheet';
@@ -86,15 +94,28 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
   const insets = useSafeAreaInsets();
 
   const [isRendered, setIsRendered] = useState(visible);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(screenHeight)).current;
+  const fadeAnim = useAnimatedValue(0);
+  const slideAnim = useAnimatedValue(screenHeight);
   const isClosingRef = useRef(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const [prevVisible, setPrevVisible] = useState(visible);
+
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (visible) {
+      setIsRendered(true);
+      setIsClosing(false);
+    }
+  }
 
   // Status Bar를 가리지 않도록 상단 안전 영역 마진 및 최대 높이 계산
   const topSafetyMargin = (enableTopSafeArea ? insets.top : 0) + topOffset;
   const defaultMaxHeight = screenHeight - topSafetyMargin;
   const resolvedMaxHeight = maxHeight ?? defaultMaxHeight;
 
+  const requestClose = useCallback(() => {
+    setIsClosing(true);
+  }, []);
   // 닫기 애니메이션 실행 및 콜백 호출
   const handleClose = useCallback(() => {
     if (isClosingRef.current) return;
@@ -116,6 +137,7 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
     ]).start(({ finished }) => {
       if (finished) {
         setIsRendered(false);
+        setIsClosing(false);
         isClosingRef.current = false;
         onClose();
         onCloseComplete?.();
@@ -129,71 +151,6 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
     screenHeight,
     slideAnim,
   ]);
-
-  const handleCloseRef = useRef(handleClose);
-  handleCloseRef.current = handleClose;
-  const enablePanRef = useRef(enablePanDownToClose);
-  enablePanRef.current = enablePanDownToClose;
-  const panTargetRef = useRef(panGestureTarget);
-  panTargetRef.current = panGestureTarget;
-
-  // 아래로 드래그하여 닫는 제스처 리스너
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => {
-        if (!enablePanRef.current || isClosingRef.current) return false;
-        // 핸들 바 타겟일 때는 터치 즉시 제스처 응답
-        return panTargetRef.current === 'handle';
-      },
-      onMoveShouldSetPanResponder: (_, gestureState) => {
-        if (!enablePanRef.current || isClosingRef.current) return false;
-        return (
-          gestureState.dy > 4 &&
-          Math.abs(gestureState.dy) > Math.abs(gestureState.dx)
-        );
-      },
-      onPanResponderGrant: () => {
-        slideAnim.stopAnimation();
-      },
-      onPanResponderMove: (_, gestureState) => {
-        if (gestureState.dy > 0) {
-          slideAnim.setValue(gestureState.dy);
-          // 드래그 거리에 비례하여 백드롭 투명도 감쇠
-          const progress = Math.max(
-            0,
-            Math.min(1, 1 - gestureState.dy / (screenHeight * 0.4)),
-          );
-          fadeAnim.setValue(progress);
-        } else {
-          // 위로 드래그 시 고무줄 저항감 부여
-          slideAnim.setValue(gestureState.dy * 0.15);
-        }
-      },
-      onPanResponderRelease: (_, gestureState) => {
-        const shouldClose =
-          gestureState.dy > 100 ||
-          (gestureState.dy > 30 && gestureState.vy > 0.5);
-
-        if (shouldClose) {
-          handleCloseRef.current();
-        } else {
-          // 닫기 임계값을 넘지 못한 경우 원래 위치로 복귀
-          Animated.parallel([
-            Animated.spring(slideAnim, {
-              toValue: 0,
-              useNativeDriver: true,
-              bounciness: 4,
-            }),
-            Animated.timing(fadeAnim, {
-              toValue: 1,
-              duration: 150,
-              useNativeDriver: true,
-            }),
-          ]).start();
-        }
-      },
-    }),
-  ).current;
 
   // 열기 애니메이션 실행
   const handleOpen = useCallback(() => {
@@ -221,22 +178,90 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
     });
   }, [animationDuration, fadeAnim, onOpenComplete, screenHeight, slideAnim]);
 
+  const panHandlers = useMemo<GestureResponderHandlers>(() => {
+    if (!enablePanDownToClose || isClosing || !visible) {
+      return {};
+    }
+
+    // 아래로 드래그하여 닫는 제스처 리스너
+    const responder = PanResponder.create({
+      onStartShouldSetPanResponder: () => {
+        return panGestureTarget === 'handle';
+      },
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        return (
+          gestureState.dy > 4 &&
+          Math.abs(gestureState.dy) > Math.abs(gestureState.dx)
+        );
+      },
+      onPanResponderGrant: () => {
+        slideAnim.stopAnimation();
+      },
+      onPanResponderMove: (_, gestureState) => {
+        if (gestureState.dy > 0) {
+          slideAnim.setValue(gestureState.dy);
+          const progress = Math.max(
+            0,
+            Math.min(1, 1 - gestureState.dy / (screenHeight * 0.4)),
+          );
+          fadeAnim.setValue(progress);
+        } else {
+          slideAnim.setValue(gestureState.dy * 0.15);
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        const shouldClose =
+          gestureState.dy > 100 ||
+          (gestureState.dy > 30 && gestureState.vy > 0.5);
+
+        if (shouldClose) {
+          requestClose();
+        } else {
+          Animated.parallel([
+            Animated.spring(slideAnim, {
+              toValue: 0,
+              useNativeDriver: true,
+              bounciness: 4,
+            }),
+            Animated.timing(fadeAnim, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]).start();
+        }
+      },
+    });
+
+    return responder.panHandlers;
+  }, [
+    enablePanDownToClose,
+    fadeAnim,
+    isClosing,
+    panGestureTarget,
+    requestClose,
+    screenHeight,
+    slideAnim,
+    visible,
+  ]);
+
   // visible prop 변화 감지하여 열기/닫기 애니메이션 실행
   useEffect(() => {
-    if (visible) {
-      setIsRendered(true);
+    if (isClosing) {
+      handleClose();
+    } else if (visible && isRendered) {
       handleOpen();
     } else if (isRendered && !isClosingRef.current) {
       handleClose();
     }
-  }, [visible, isRendered, handleOpen, handleClose]);
+  }, [visible, isRendered, isClosing, handleOpen, handleClose]);
 
   // 안드로이드 하드웨어 뒤로가기 버튼 처리
   useEffect(() => {
     if (Platform.OS !== 'android' || !isRendered || !closeOnBackHandler) return;
 
     const onBackPress = () => {
-      handleClose();
+      requestClose();
       return true;
     };
 
@@ -246,7 +271,7 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
     );
 
     return () => subscription.remove();
-  }, [isRendered, closeOnBackHandler, handleClose]);
+  }, [isRendered, closeOnBackHandler, requestClose]);
 
   if (!isRendered) {
     return null;
@@ -265,7 +290,7 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
         ]}
       >
         <TouchableWithoutFeedback
-          onPress={closeOnBackdropPress ? handleClose : undefined}
+          onPress={closeOnBackdropPress ? requestClose : undefined}
         >
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
@@ -274,7 +299,7 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
       {/* Main View Sheet */}
       <Animated.View
         {...(enablePanDownToClose && panGestureTarget === 'sheet'
-          ? panResponder.panHandlers
+          ? panHandlers
           : {})}
         style={[
           styles.sheetContainer,
@@ -294,7 +319,7 @@ export const BaseBottomSheet: React.FC<IBaseBottomSheetProps> = ({
         {showDragHandle && (
           <View
             {...(enablePanDownToClose && panGestureTarget === 'handle'
-              ? panResponder.panHandlers
+              ? panHandlers
               : {})}
             style={styles.grabberContainer}
           >

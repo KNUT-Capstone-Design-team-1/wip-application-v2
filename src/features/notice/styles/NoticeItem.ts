@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { px } from '@utils/responsive';
-import { COLOR_BG, COLOR_LINE, COLOR_TEXT } from '@constants/color';
+import { COLOR_BG, COLOR_TEXT } from '@constants/color';
 
 export const styles = StyleSheet.create({
   noticeDataWrapper: {

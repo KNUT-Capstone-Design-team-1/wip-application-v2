@@ -1,4 +1,4 @@
-import React, { memo, useState, useMemo, useEffect } from 'react';
+import React, { memo, useState, useMemo } from 'react';
 import { View, ScrollView, TouchableOpacity } from 'react-native';
 import { IPharmacyInfoCardProps } from '@features/nearby_pharmacy/types/pharmacy_ui_type';
 import { X } from 'lucide-react-native';
@@ -30,11 +30,6 @@ const PharmacyInfoCard = ({
 
   // 영업시간 리스트 확장(펼침) 상태
   const [isExpanded, setIsExpanded] = useState(false);
-
-  // 선택된 약국 변경 시 펼침 상태 초기화
-  useEffect(() => {
-    setIsExpanded(false);
-  }, [pharmacy.id]);
 
   // 전화 걸기 핸들러
   const handlePhonePress = () => {

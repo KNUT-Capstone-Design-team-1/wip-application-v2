@@ -13,6 +13,8 @@ import NotItem from '@components/common/NotItem';
 
 // TODO: 다음 페이지 로드 중 에러 발생 시 재로드 대응 필요 (트리거 방식 또는 재실행)
 
+const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 50 }; // IAB/AdMob 표준 50%
+
 // 검색 결과가 없을 때 표시할 컴포넌트
 const EmptyResult = () => (
   <NotItem
@@ -45,10 +47,6 @@ const ResultFlashList = ({
   handleScrollEnd: () => void;
 }) => {
   const loadedImageSeqs = useRef(new Set<string>());
-
-  const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 50, // IAB/AdMob 표준 50%
-  }).current;
 
   // 뷰포트 내 광고 슬롯 감지: FlashList의 extraData를 오염시키지 않고 전용 Zustand 스토어에만 업데이트
   const handleViewableItemsChanged = useCallback(
@@ -151,7 +149,7 @@ const ResultFlashList = ({
       onScrollEndDrag={handleScrollEnd}
       onMomentumScrollEnd={handleScrollEnd}
       onViewableItemsChanged={handleViewableItemsChanged}
-      viewabilityConfig={viewabilityConfig}
+      viewabilityConfig={VIEWABILITY_CONFIG}
     />
   );
 };

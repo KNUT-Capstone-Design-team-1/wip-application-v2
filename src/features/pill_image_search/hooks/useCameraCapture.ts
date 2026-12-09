@@ -5,49 +5,6 @@ import { targetImageSize } from '@constants/size';
 import { useToast } from '@hooks/use_toast';
 import { Image } from 'react-native-nitro-image';
 
-// 촬영된 이미지를 가이드라인에 맞게 크롭 및 리사이즈하는 헬퍼 함수
-// const processCapturedImage = async (
-//   uri: string,
-//   actualWidth: number,
-//   actualHeight: number,
-// ) => {
-//   const size = Math.min(actualWidth, actualHeight);
-//   const needsResize = size / 2 >= targetImageSize.width;
-
-//   if (needsResize) {
-//     // 가이드라인이 targetImageSize 보다 클 때, 리사이즈 포함 최적화
-//     const guideSize = size / 2;
-//     const originX = (actualWidth - guideSize) / 2;
-//     const originY = (actualHeight - guideSize) / 2;
-
-//     return ImageManipulator.manipulate(uri)
-//       .crop({
-//         originX,
-//         originY,
-//         width: guideSize,
-//         height: guideSize,
-//       })
-//       .resize({
-//         width: targetImageSize.width,
-//         height: targetImageSize.height,
-//       })
-//       .renderAsync();
-//   }
-
-//   // 가이드라인과 targetImageSize가 같을 때, 단순 크롭만 진행 (리사이즈 불필요)
-//   const originX = (actualWidth - targetImageSize.width) / 2;
-//   const originY = (actualHeight - targetImageSize.height) / 2;
-
-//   return ImageManipulator.manipulate(uri)
-//     .crop({
-//       originX,
-//       originY,
-//       width: targetImageSize.width,
-//       height: targetImageSize.height,
-//     })
-//     .renderAsync();
-// };
-
 // 카메라 촬영 동작에 필요한 콜백 속성 정의
 interface UseCameraCaptureProps {
   photoOutput: CameraPhotoOutput;
@@ -100,18 +57,6 @@ export const useCameraCapture = ({
       const savePath = await resized.saveToTemporaryFileAsync('jpg', 100);
       onCapture(`file://${savePath}`);
 
-      // // 이미지를 가이드라인에 맞게 최적화 (자르기/리사이징)
-      // const renderImage = await processCapturedImage(
-      //   uri,
-      //   actualWidth,
-      //   actualHeight,
-      // );
-
-      // const result = await renderImage.saveAsync({ compress: 1 });
-      // const imageUri = result.uri;
-
-      // onCapture(imageUri);
-
       onComplete?.(); // 촬영 완료 콜백
     } catch (e: any) {
       logger.error(`Failed to capture photo. ${e.stack || e}`);
@@ -124,7 +69,7 @@ export const useCameraCapture = ({
       rawImg?.dispose();
       photo?.dispose();
     }
-  }, [onCapture, onComplete, isProcessing]);
+  }, [onCapture, onComplete, isProcessing, photoOutput, showToast]);
 
   return {
     capturePhoto,
