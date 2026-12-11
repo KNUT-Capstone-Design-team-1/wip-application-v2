@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ImageSource } from 'expo-image';
+import type { ImageProps } from 'expo-image';
 
 /**
  * 스포트라이트 컷아웃 모양.
@@ -54,7 +54,7 @@ export interface GuideStep {
   /** 말풍선 본문(필수) */
   description: string;
   /** 안내 이미지(선택). 촬영 가이드 예시 이미지 등 */
-  image?: ImageSource;
+  image?: ImageProps['source'];
   /** true이면 타겟 컷아웃 없이 화면 중앙 카드로 표시 */
   standalone?: boolean;
   /** 컷아웃 모양. 기본 `'rectangle'` */

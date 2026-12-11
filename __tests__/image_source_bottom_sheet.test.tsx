@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 import React from 'react';
 import { act, render, fireEvent } from '@testing-library/react-native';
 import ImageSourceBottomSheet from '../src/features/pill_image_search/components/organisms/ImageSourceBottomSheet';
@@ -10,7 +11,7 @@ let latestOnCloseComplete: (() => void) | undefined;
 let latestOnClose: (() => void) | undefined;
 
 jest.mock('lucide-react-native', () => {
-  const { View } = require('react-native');
+  const { View } = jest.requireActual('react-native');
   return {
     Camera: () => <View testID="icon-camera" />,
     Image: () => <View testID="icon-image" />,
@@ -19,7 +20,7 @@ jest.mock('lucide-react-native', () => {
 });
 
 jest.mock('@components/common/BaseBottomSheet', () => {
-  const { View } = require('react-native');
+  const { View } = jest.requireActual('react-native');
   return {
     BaseBottomSheet: ({ visible, onClose, onCloseComplete, children }: any) => {
       latestOnClose = onClose;

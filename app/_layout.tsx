@@ -17,8 +17,7 @@ import { initAdMob } from '@features/ads/utils/config';
 import FullSizeLoading from '@components/common/FullSizeLoading';
 import CommonModal from '@components/common/CommonModal';
 import { pillReminderNotificationService } from '@features/pill_reminder/services/pill_reminder_notification_service';
-import CameraGuideModal from '@features/pill_image_search/components/organisms/CameraGuideModal';
-import ImageSelectBottomSheet from '@features/pill_image_search/components/organisms/ImageSelectBottomSheet';
+import ImageSourceBottomSheet from '@features/pill_image_search/components/organisms/ImageSourceBottomSheet';
 import { preloadKoreanHolidays } from '@utils/korean_holidays';
 import { logger } from '@utils/index';
 import { GuideProvider, GuideOverlay } from '@features/guide';
@@ -72,8 +71,7 @@ const RootLayout = () => {
         <MainNoticeBottomSheet />
         <FullSizeLoading />
         <CommonModal />
-        <CameraGuideModal />
-        <ImageSelectBottomSheet />
+        <ImageSourceBottomSheet />
         <View style={styles.toastContainer}>
           <Toast
             config={toastConfig}

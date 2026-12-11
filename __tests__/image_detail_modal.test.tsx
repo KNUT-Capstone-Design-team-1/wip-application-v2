@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import ImageDetailModal from '../src/features/pill_image_search/components/organisms/ImageDetailModal';

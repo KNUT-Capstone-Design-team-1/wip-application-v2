@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 import React from 'react';
 import { act, render, fireEvent } from '@testing-library/react-native';
 import { CameraTopBar } from '../src/features/pill_image_search/components/molecules/CameraTopBar';

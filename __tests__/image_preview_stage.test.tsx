@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 import React from 'react';
 import { act, render, fireEvent } from '@testing-library/react-native';
 import { computePreviewSize } from '../src/features/pill_image_search/utils/previewLayoutUtils';
@@ -10,7 +11,7 @@ const mockHandleSearch = jest.fn();
 const mockHandleImageRemove = jest.fn();
 
 jest.mock('lucide-react-native', () => {
-  const { View } = require('react-native');
+  const { View } = jest.requireActual('react-native');
   return {
     Plus: () => <View testID="icon-plus" />,
     X: () => <View testID="icon-x" />,
@@ -19,7 +20,7 @@ jest.mock('lucide-react-native', () => {
 });
 
 jest.mock('@components/common/CustomImage', () => {
-  const { View } = require('react-native');
+  const { View } = jest.requireActual('react-native');
   return {
     Image: ({ source, testID }: any) => (
       <View
@@ -31,7 +32,7 @@ jest.mock('@components/common/CustomImage', () => {
 });
 
 jest.mock('@features/guide', () => {
-  const { View } = require('react-native');
+  const { View } = jest.requireActual('react-native');
   return {
     GuideTarget: ({ children, style }: any) => (
       <View style={style}>{children}</View>
@@ -40,7 +41,7 @@ jest.mock('@features/guide', () => {
 });
 
 jest.mock('react-native-reanimated', () => {
-  const { View } = require('react-native');
+  const { View } = jest.requireActual('react-native');
   return {
     __esModule: true,
     default: { View },
