@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { usePillImageStore } from '../store/pill_image_store';
+import { usePillImageStore, type ImageSide } from '../store/pill_image_store';
 import { useSearchResultListStore } from '@features/pill_search_result_list/store/search_result_list_store';
 import { useRouter } from 'expo-router';
 import logger from '@utils/logger';
@@ -12,7 +12,6 @@ import {
   pickImageFromFiles,
 } from '../utils/imagePickerUtils';
 import { useToast } from '@hooks/use_toast';
-import { useImageSearchBottomSheetStore } from '../store/image_search_bottom_sheet_store';
 import {
   extractPillFeatures,
   hasExtractedFeatures,
@@ -22,7 +21,7 @@ import { useCameraPermission } from 'react-native-vision-camera';
 
 /**
  * 알약 이미지 검색 액션(이벤트 핸들러)을 제공하는 훅.
- * 리렌더링 유발 없이 Zustand store의 getState() 및 stable setter 함수를 통해 작업 수행.
+ * Zustand store의 getState() 및 stable setter 함수를 통해 작업 수행.
  */
 export const usePillImageActions = () => {
   const { showInterstitial } = useInterstitialAd();
@@ -38,12 +37,7 @@ export const usePillImageActions = () => {
   const resetPillImages = usePillImageStore((state) => state.resetPillImages);
   const setIsSearching = usePillImageStore((state) => state.setIsSearching);
   const setDirection = usePillImageStore((state) => state.setDirection);
-  const setFrontImageOnLoad = usePillImageStore(
-    (state) => state.setFrontImageOnLoad,
-  );
-  const setBackImageOnLoad = usePillImageStore(
-    (state) => state.setBackImageOnLoad,
-  );
+  const setActiveSide = usePillImageStore((state) => state.setActiveSide);
   const setShowPermissionAlert = usePillImageStore(
     (state) => state.setShowPermissionAlert,
   );
@@ -62,65 +56,9 @@ export const usePillImageActions = () => {
     (state) => state.setTotalDataCount,
   );
 
-  const setSheetOpen = useImageSearchBottomSheetStore(
-    (state) => state.setSheetOpen,
-  );
-
-  const checkEmptySlotDirection = useCallback(() => {
-    const pillImages = usePillImageStore.getState().pillImages;
-    if (!pillImages.front) return 'front';
-    if (!pillImages.back) return 'back';
-    return 'front';
-  }, []);
-
-  // 이미지 로드 완료
-  const handleImageOnLoad = useCallback(
-    (side: 'front' | 'back', state: boolean) => {
-      if (side === 'front') {
-        setFrontImageOnLoad(state);
-      } else {
-        setBackImageOnLoad(state);
-      }
-    },
-    [setFrontImageOnLoad, setBackImageOnLoad],
-  );
-
-  // 이미지 한장 등록 처리
-  const handleImageSelect = useCallback(
-    (imageUri: string, direction: 'front' | 'back') => {
-      if (direction === 'front') {
-        setFrontImage(imageUri);
-        setDirection('back');
-        return;
-      }
-      setBackImage(imageUri);
-      setDirection('front');
-    },
-    [setFrontImage, setBackImage, setDirection],
-  );
-
-  // 이미지 여러장 등록 처리
-  const handleMultipleImageSelect = useCallback(
-    (images: string[]) => {
-      if (images.length === 1) {
-        const pillImages = usePillImageStore.getState().pillImages;
-        if (pillImages.front && !pillImages.back) {
-          handleImageSelect(images[0], 'back');
-          return;
-        }
-        handleImageSelect(images[0], 'front');
-        return;
-      }
-      if (images.length >= 2) {
-        setPillImages({ front: images[0], back: images[1] });
-      }
-    },
-    [handleImageSelect, setPillImages],
-  );
-
   // 선택 또는 촬영한 이미지 제거
   const handleImageRemove = useCallback(
-    (side: 'front' | 'back') => {
+    (side: ImageSide) => {
       if (side === 'front') {
         removeFrontImage();
       } else {
@@ -130,29 +68,75 @@ export const usePillImageActions = () => {
     [removeFrontImage, removeBackImage],
   );
 
-  // 전체 또는 특정 방향 이미지 교체
-  const handleImageReplace = useCallback(
-    async (
-      type: 'album' | 'file',
-      side?: 'front' | 'back',
-    ): Promise<boolean> => {
+  // 통합 BottomSheet에서 '촬영하기' 선택 시 카메라 실행
+  const handleSourceCamera = useCallback(
+    async (side: ImageSide) => {
+      const { pillImages } = usePillImageStore.getState();
+      // front가 비어 있으면 back 탭 진입이어도 앞면부터 채우도록 보정
+      const targetDirection: ImageSide = pillImages.front ? side : 'front';
+
+      if (hasPermission) {
+        setDirection(targetDirection);
+        router.push('/camera');
+        return;
+      }
+
+      const isGranted = await requestPermission();
+      if (isGranted) {
+        setDirection(targetDirection);
+        router.push('/camera');
+      } else {
+        setShowPermissionAlert(true);
+      }
+    },
+    [
+      hasPermission,
+      requestPermission,
+      router,
+      setDirection,
+      setShowPermissionAlert,
+    ],
+  );
+
+  // 통합 BottomSheet에서 '앨범' 또는 '파일 탐색기' 선택 시 이미지 선택 처리
+  const handleSourcePick = useCallback(
+    async (type: 'album' | 'file', side: ImageSide): Promise<boolean> => {
       try {
-        const count = side ? 1 : 2;
+        const { pillImages } = usePillImageStore.getState();
+        const isEmpty = !pillImages.front && !pillImages.back;
+        // 0장 상태에서는 최대 2장 동시 선택 허용, 기존 교체 또는 back 추가 시 1장 선택
+        const limit = isEmpty ? 2 : 1;
+
         const images =
           type === 'album'
-            ? await pickImageFromLibrary(count)
-            : await pickImageFromFiles(count);
-        if (images && images.length > 0) {
-          if (side === 'front') {
-            setFrontImage(images[0]);
-          } else if (side === 'back') {
-            setBackImage(images[0]);
-          } else {
-            handleMultipleImageSelect(images);
-          }
+            ? await pickImageFromLibrary(limit)
+            : await pickImageFromFiles(limit);
+
+        if (!images || images.length === 0) {
+          return false;
+        }
+
+        if (isEmpty && images.length >= 2) {
+          setPillImages({ front: images[0], back: images[1] });
+          setActiveSide('front');
+          setDirection('front');
           return true;
         }
-        return false;
+
+        // front가 비어 있는 상태에서 back 슬롯으로 단건 추가한 경우도 front부터 채워 일관성 유지
+        const resolvedSide: ImageSide =
+          side === 'back' && !pillImages.front ? 'front' : side;
+
+        if (resolvedSide === 'front') {
+          setFrontImage(images[0]);
+          setActiveSide('front');
+          setDirection('back');
+        } else {
+          setBackImage(images[0]);
+          setActiveSide('back');
+          setDirection('front');
+        }
+        return true;
       } catch (e) {
         logger.error(e);
         showToast({
@@ -162,84 +146,56 @@ export const usePillImageActions = () => {
         return false;
       }
     },
-    [handleMultipleImageSelect, setFrontImage, setBackImage, showToast],
+    [
+      setActiveSide,
+      setBackImage,
+      setDirection,
+      setFrontImage,
+      setPillImages,
+      showToast,
+    ],
   );
 
-  // '촬영하기' 버튼 클릭 핸들러
-  const handleCameraPress = useCallback(async () => {
-    const side = checkEmptySlotDirection();
-
-    if (hasPermission) {
-      setDirection(side);
-      router.push('/camera');
-      return;
-    }
-
-    const isGranted = await requestPermission();
-
-    if (isGranted) {
-      setDirection(side);
-      router.push('/camera');
-    } else {
-      setShowPermissionAlert(true);
-    }
-  }, [
-    hasPermission,
-    requestPermission,
-    setShowPermissionAlert,
-    checkEmptySlotDirection,
-    router,
-    setDirection,
-  ]);
-
-  // '앨범에서 선택하기' 버튼 클릭 핸들러
-  const handleAlbumPress = useCallback(async () => {
-    const pillImages = usePillImageStore.getState().pillImages;
-    if (!pillImages.front && !pillImages.back) {
-      await handleImageReplace('album');
-      return;
-    }
-
-    setSheetOpen('album');
-  }, [handleImageReplace, setSheetOpen]);
-
-  // '파일 탐색기에서 선택하기' 버튼 클릭 핸들러
-  const handleFilePress = useCallback(async () => {
-    const pillImages = usePillImageStore.getState().pillImages;
-    if (!pillImages.front && !pillImages.back) {
-      await handleImageReplace('file');
-      return;
-    }
-    setSheetOpen('file');
-  }, [handleImageReplace, setSheetOpen]);
-
   // 카메라 촬영 핸들러
-  const handleCameraCapture = (imageUri: string) => {
-    const direction = usePillImageStore.getState().direction;
-    handleImageSelect(imageUri, direction);
-    setDirection(direction === 'front' ? 'back' : 'front');
-  };
+  const handleCameraCapture = useCallback(
+    (imageUri: string) => {
+      const direction = usePillImageStore.getState().direction;
+      if (direction === 'front') {
+        setFrontImage(imageUri);
+        setActiveSide('front');
+        setDirection('back');
+      } else {
+        setBackImage(imageUri);
+        setActiveSide('back');
+      }
+    },
+    [setActiveSide, setBackImage, setDirection, setFrontImage],
+  );
 
   // 카메라 권한 모달 닫기 핸들러
   const handlePermissionAlertClose = useCallback(() => {
     setShowPermissionAlert(false);
   }, [setShowPermissionAlert]);
 
-  // 카메라 화면 닫기 핸들러
-  const handleCameraClose = () => {};
+  // 알약 촬영 방향 선택 (카메라 미니 슬롯 탭)
+  const handlePreviewPress = useCallback(
+    (direction: ImageSide) => {
+      setDirection(direction);
+    },
+    [setDirection],
+  );
 
-  // 알약 촬영 방향 선택
-  const handlePreviewPress = (direction: 'front' | 'back') => {
-    setDirection(direction);
-  };
-
-  // 이미지 검색 실행
+  // 이미지 검색 실행 (1장 또는 2장 지원)
   const handleSearch = useCallback(async () => {
     const { front, back } = usePillImageStore.getState().pillImages;
-    if (!front || !back) {
-      showToast({ message: '알약의 앞면과 뒷면 이미지가 모두 필요합니다.' });
+    const primaryUri = front ?? back;
+
+    if (!primaryUri) {
+      showToast({ message: '알약 이미지를 1장 이상 등록해 주세요.' });
       return;
     }
+
+    const secondaryUri = front && back ? back : null;
     const { setShow, setHide } = useFullLoadingStore.getState();
     setShow('이미지를 분석하여 알약을 찾는 중입니다...');
     resetSearchResults();
@@ -249,12 +205,14 @@ export const usePillImageActions = () => {
     try {
       const searchPromise = (async () => {
         try {
-          const searchParam = await extractPillFeatures(front, back);
+          const searchParam = await extractPillFeatures(
+            primaryUri,
+            secondaryUri,
+          );
           logger.info(
             `[IMAGE-SEARCH] Extracted features: ${JSON.stringify(searchParam)}`,
           );
 
-          // 빈 값 확인
           if (!hasExtractedFeatures(searchParam)) {
             return { isEmpty: true, totalDataCount: 0, results: [] };
           }
@@ -294,7 +252,6 @@ export const usePillImageActions = () => {
         return;
       }
 
-      // 검색 결과 화면 진입 전 Native 광고 1개 백그라운드 Preload 시작 (비차단)
       searchResultAdManager.preloadAd().catch(() => {});
 
       setSearchResultData(searchData.results);
@@ -320,16 +277,12 @@ export const usePillImageActions = () => {
 
   return {
     handleImageRemove,
-    handleCameraPress,
-    handleAlbumPress,
-    handleFilePress,
+    handleSourceCamera,
+    handleSourcePick,
     handleCameraCapture,
-    handleCameraClose,
     handleSearch,
     resetPillImages,
     handlePreviewPress,
-    handleImageReplace,
-    handleImageOnLoad,
     handlePermissionAlertClose,
   };
 };
