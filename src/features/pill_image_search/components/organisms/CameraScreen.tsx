@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import {
   Gesture,
@@ -110,8 +116,29 @@ const CameraScreen = () => {
     [router, showToast],
   );
 
+  const rawGuideWidth = getGuideWidth();
+  const guideRatio =
+    typeof rawGuideWidth === 'string' && rawGuideWidth.endsWith('%')
+      ? parseFloat(rawGuideWidth) / 100
+      : 0.5;
+  const cropSide = viewfinderSize
+    ? Math.min(viewfinderSize.width * guideRatio, viewfinderSize.height * 0.72)
+    : 0;
+  const cropX = viewfinderSize ? (viewfinderSize.width - cropSide) / 2 : 0;
+  const cropY = viewfinderSize ? (viewfinderSize.height - cropSide) / 2 : 0;
+
+  const guideRect = useMemo(
+    () =>
+      viewfinderSize && cropSide > 0
+        ? { x: cropX, y: cropY, width: cropSide, height: cropSide }
+        : null,
+    [cropSide, cropX, cropY, viewfinderSize],
+  );
+
   const { capturePhoto, isProcessing } = useCameraCapture({
     photoOutput,
+    viewfinderSize,
+    guideRect,
     onCapture: handleCameraCapture,
   });
 
@@ -137,17 +164,6 @@ const CameraScreen = () => {
   if (!device) {
     return null;
   }
-
-  const rawGuideWidth = getGuideWidth();
-  const guideRatio =
-    typeof rawGuideWidth === 'string' && rawGuideWidth.endsWith('%')
-      ? parseFloat(rawGuideWidth) / 100
-      : 0.5;
-  const cropSide = viewfinderSize
-    ? Math.min(viewfinderSize.width * guideRatio, viewfinderSize.height * 0.72)
-    : 0;
-  const cropX = viewfinderSize ? (viewfinderSize.width - cropSide) / 2 : 0;
-  const cropY = viewfinderSize ? (viewfinderSize.height - cropSide) / 2 : 0;
 
   return (
     <GestureHandlerRootView

@@ -14,8 +14,8 @@ export const screenPadding = {
   horizontal: px(20),
 };
 
-// 이미지 분석 시 적용되는 이미지 크기
+// 이미지 분석 시 적용되는 이미지 크기 (Gemini 4 media_resolution: high 기준 상한)
 export const targetImageSize = {
-  width: 768,
-  height: 768,
+  width: 1536,
+  height: 1536,
 };

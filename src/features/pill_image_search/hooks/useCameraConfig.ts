@@ -1,6 +1,4 @@
 import { useCallback, useState } from 'react';
-import { targetImageSize } from '@constants/size';
-
 import {
   Size,
   useCameraDevice,
@@ -8,11 +6,15 @@ import {
 } from 'react-native-vision-camera';
 import { DimensionValue } from 'react-native';
 
+const MIN_OPTICAL_GUIDE_PX = 768;
+const DEFAULT_GUIDE_RATIO = 0.5;
+const MAX_GUIDE_RATIO = 0.7;
+
 // Camera 기기 설정, 포맷, 권한 및 뷰파인더 가이드라인 크기를 관리하는 커스텀 Hook
 export const useCameraConfig = () => {
   const device = useCameraDevice('back');
   const photoOutput = usePhotoOutput({
-    targetResolution: { width: 4000, height: 3000 },
+    targetResolution: { width: 4032, height: 3024 },
     qualityPrioritization: 'balanced',
     quality: 1.0,
   });
@@ -22,22 +24,23 @@ export const useCameraConfig = () => {
   const onConfigured = useCallback(() => {
     setResolvedSize(photoOutput.currentResolution);
   }, [photoOutput]);
-  // 기기 포맷과 타겟 해상도에 맞춰 UI 뷰파인더 가이드라인 너비(%)를 계산하는 함수
+
+  // 기기 포맷에 맞춰 UI 뷰파인더 가이드라인 너비(%)를 계산하는 함수
   const getGuideWidth = useCallback((): DimensionValue => {
     if (!resolvedSize) {
       return '50%';
     }
 
-    const isFormatLargeEnough =
-      resolvedSize.height / 2 >= targetImageSize.width;
-
-    if (isFormatLargeEnough) {
+    const minSide = Math.min(resolvedSize.width, resolvedSize.height);
+    if (minSide <= 0 || minSide * DEFAULT_GUIDE_RATIO >= MIN_OPTICAL_GUIDE_PX) {
       return '50%';
     }
 
-    const guidePercentage = (targetImageSize.width / resolvedSize.height) * 100;
-
-    return `${guidePercentage}%`;
+    const clampedRatio = Math.min(
+      MAX_GUIDE_RATIO,
+      MIN_OPTICAL_GUIDE_PX / minSide,
+    );
+    return `${Math.round(clampedRatio * 100)}%`;
   }, [resolvedSize]);
 
   return { device, photoOutput, getGuideWidth, onConfigured };
