@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity, Modal, Linking } from 'react-native';
 import { BaseText } from '@components/common/BaseText';
-import { styles } from '../../styles/organisms/CameraScreen';
+import { styles } from '../../styles/molecules/CameraPermissionAlert';
 
 interface CameraPermissionAlertProps {
   visible: boolean;
