@@ -1,48 +1,51 @@
+import React from 'react';
+import { TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaseText } from '@components/common/BaseText';
 import { usePillImageActions } from '@features/pill_image_search/hooks/usePillImageActions';
-import { TouchableOpacity } from 'react-native';
-import { styles } from '@features/pill_image_search/styles/organisms/ImageSearchButton';
 import { usePillImageStore } from '@features/pill_image_search/store/pill_image_store';
+import { styles } from '@features/pill_image_search/styles/organisms/ImageSearchButton';
 import { COLOR_BG, COLOR_TEXT } from '@constants/color';
 import { GuideTarget } from '@features/guide';
+import { px } from '@utils/responsive';
 
-// 검색하기 버튼
+// 하단 고정 검색하기 버튼 푸터 (1장 이상 등록 시 활성화)
 const ImageSearchButton = () => {
+  const insets = useSafeAreaInsets();
   const { handleSearch } = usePillImageActions();
-  const { front, back } = usePillImageStore(
-    (state) => state.isImageLoadComplete,
-  );
+  const pillImages = usePillImageStore((state) => state.pillImages);
 
-  const isSearchDisabled = () => {
-    if (front && back) {
-      return false;
-    }
-    return true;
-  };
+  const hasAnyImage = Boolean(pillImages.front || pillImages.back);
 
   return (
-    <GuideTarget id="img.search" style={styles.buttonWrapper}>
-      <TouchableOpacity
-        activeOpacity={0.7}
-        style={[
-          styles.searchButton,
-          isSearchDisabled() && { backgroundColor: COLOR_BG['btnDisabled'] },
-        ]}
-        onPress={handleSearch}
-        disabled={isSearchDisabled()}
-      >
-        <BaseText
-          size={20}
-          weight="bold"
+    <View
+      style={[styles.footerContainer, { paddingBottom: insets.bottom + px(8) }]}
+    >
+      <GuideTarget id="img.search" style={styles.buttonWrapper}>
+        <TouchableOpacity
+          activeOpacity={0.7}
           style={[
-            styles.searchButtonText,
-            isSearchDisabled() && { color: COLOR_TEXT['disabled'] },
+            styles.searchButton,
+            !hasAnyImage && { backgroundColor: COLOR_BG['btnDisabled'] },
           ]}
+          onPress={handleSearch}
+          disabled={!hasAnyImage}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !hasAnyImage }}
         >
-          검색하기
-        </BaseText>
-      </TouchableOpacity>
-    </GuideTarget>
+          <BaseText
+            size={18}
+            weight="bold"
+            style={[
+              styles.searchButtonText,
+              !hasAnyImage && { color: COLOR_TEXT['disabled'] },
+            ]}
+          >
+            검색하기
+          </BaseText>
+        </TouchableOpacity>
+      </GuideTarget>
+    </View>
   );
 };
 
