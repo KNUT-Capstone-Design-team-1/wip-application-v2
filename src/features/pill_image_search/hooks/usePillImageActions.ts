@@ -1,5 +1,9 @@
 import { useCallback } from 'react';
 import { usePillImageStore, type ImageSide } from '../store/pill_image_store';
+import {
+  useImageCropModalStore,
+  type CropQueueItem,
+} from '../store/image_crop_modal_store';
 import { useSearchResultListStore } from '@features/pill_search_result_list/store/search_result_list_store';
 import { useRouter } from 'expo-router';
 import logger from '@utils/logger';
@@ -31,7 +35,6 @@ export const usePillImageActions = () => {
 
   const setFrontImage = usePillImageStore((state) => state.setFrontImage);
   const setBackImage = usePillImageStore((state) => state.setBackImage);
-  const setPillImages = usePillImageStore((state) => state.setPillImages);
   const removeFrontImage = usePillImageStore((state) => state.removeFrontImage);
   const removeBackImage = usePillImageStore((state) => state.removeBackImage);
   const resetPillImages = usePillImageStore((state) => state.resetPillImages);
@@ -117,9 +120,11 @@ export const usePillImageActions = () => {
         }
 
         if (isEmpty && images.length >= 2) {
-          setPillImages({ front: images[0], back: images[1] });
-          setActiveSide('front');
-          setDirection('front');
+          const queue: CropQueueItem[] = [
+            { ...images[0], side: 'front' },
+            { ...images[1], side: 'back' },
+          ];
+          useImageCropModalStore.getState().openCropQueue(queue);
           return true;
         }
 
@@ -127,15 +132,9 @@ export const usePillImageActions = () => {
         const resolvedSide: ImageSide =
           side === 'back' && !pillImages.front ? 'front' : side;
 
-        if (resolvedSide === 'front') {
-          setFrontImage(images[0]);
-          setActiveSide('front');
-          setDirection('back');
-        } else {
-          setBackImage(images[0]);
-          setActiveSide('back');
-          setDirection('front');
-        }
+        useImageCropModalStore
+          .getState()
+          .openCropQueue([{ ...images[0], side: resolvedSide }]);
         return true;
       } catch (e) {
         logger.error(e);
@@ -146,14 +145,23 @@ export const usePillImageActions = () => {
         return false;
       }
     },
-    [
-      setActiveSide,
-      setBackImage,
-      setDirection,
-      setFrontImage,
-      setPillImages,
-      showToast,
-    ],
+    [showToast],
+  );
+
+  // 통합 크롭 모달에서 크롭·리사이즈가 완료된 이미지 커밋
+  const handleCropComplete = useCallback(
+    (side: ImageSide, croppedUri: string) => {
+      if (side === 'front') {
+        setFrontImage(croppedUri);
+        setActiveSide('front');
+        setDirection('back');
+      } else {
+        setBackImage(croppedUri);
+        setActiveSide('back');
+        setDirection('front');
+      }
+    },
+    [setActiveSide, setBackImage, setDirection, setFrontImage],
   );
 
   // 카메라 촬영 핸들러
@@ -279,6 +287,7 @@ export const usePillImageActions = () => {
     handleImageRemove,
     handleSourceCamera,
     handleSourcePick,
+    handleCropComplete,
     handleCameraCapture,
     handleSearch,
     resetPillImages,

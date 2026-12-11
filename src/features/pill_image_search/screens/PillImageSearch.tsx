@@ -7,6 +7,7 @@ import ImagePreviewStage from '../components/organisms/ImagePreviewStage';
 import ImageSearchInfo from '../components/organisms/ImageSearchInfo';
 import ImageSearchButton from '../components/organisms/ImageSearchButton';
 import ImageDetailModal from '../components/organisms/ImageDetailModal';
+import ImageCropModal from '../components/organisms/ImageCropModal';
 import { CameraPermissionAlert } from '../components/molecules/CameraPermissionAlert';
 import { usePillImageStore } from '../store/pill_image_store';
 import { usePillImageActions } from '../hooks/usePillImageActions';
@@ -48,6 +49,7 @@ const PillImageSearch = () => {
 
       <ImageSearchButton />
       <ImageDetailModal />
+      <ImageCropModal />
 
       <CameraPermissionAlert
         visible={showPermissionAlert}
