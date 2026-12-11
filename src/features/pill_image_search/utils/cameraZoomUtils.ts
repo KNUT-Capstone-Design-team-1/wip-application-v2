@@ -24,3 +24,31 @@ export const getSupportedZoomPresets = (
 ): number[] => {
   return presets.filter((preset) => preset >= minZoom && preset <= maxZoom);
 };
+
+/**
+ * 0..1 진행률에 대한 Ease-Out Cubic 보간 값을 반환합니다.
+ */
+export const easeOutCubic = (t: number): number => {
+  const clamped = Math.min(1, Math.max(0, t));
+  return 1 - (1 - clamped) ** 3;
+};
+
+const RECOVERABLE_CAMERA_ERROR_PATTERNS = [
+  'operationcanceledexception',
+  'camera is not active',
+  'the zoom animation was canceled',
+] as const;
+
+/**
+ * 세션 전환·제어 취소 등 복구 가능한 일시적 카메라 에러인지 판별합니다.
+ */
+export const isRecoverableCameraError = (error: unknown): boolean => {
+  const rawText =
+    error instanceof Error
+      ? `${error.message} ${error.stack ?? ''}`
+      : String(error ?? '');
+  const normalized = rawText.toLowerCase();
+  return RECOVERABLE_CAMERA_ERROR_PATTERNS.some((pattern) =>
+    normalized.includes(pattern),
+  );
+};

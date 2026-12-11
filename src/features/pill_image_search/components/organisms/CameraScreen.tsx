@@ -22,6 +22,7 @@ import { useCameraConfig } from '../../hooks/useCameraConfig';
 import { useCameraCapture } from '../../hooks/useCameraCapture';
 import { useCameraControls } from '../../hooks/useCameraControls';
 import { usePillImageActions } from '../../hooks/usePillImageActions';
+import { isRecoverableCameraError } from '../../utils/cameraZoomUtils';
 import { CameraTopBar } from '../molecules/CameraTopBar';
 import { CameraZoomControl } from '../molecules/CameraZoomControl';
 import { CameraFocusRing } from '../molecules/CameraFocusRing';
@@ -46,16 +47,18 @@ const CameraScreen = () => {
     useCameraConfig();
   const { handleCameraCapture } = usePillImageActions();
   const {
-    zoom,
     displayZoom,
     zoomPresets,
     torchMode,
+    cameraTorchMode,
     canUseTorch,
     focusPoint,
     focusKey,
     handleZoomPreset,
     toggleTorch,
     syncZoomBounds,
+    handleSessionStarted,
+    handleSessionStopped,
     pinchGesture,
     tapGesture,
   } = useCameraControls({ cameraRef, device, isFocused });
@@ -91,6 +94,12 @@ const CameraScreen = () => {
 
   const handleCameraError = useCallback(
     (error: Error) => {
+      if (isRecoverableCameraError(error)) {
+        logger.warn(
+          `[CAMERA] Ignored transient error: ${error?.message || error}`,
+        );
+        return;
+      }
       logger.error(`[CAMERA] Session error: ${error?.stack || error}`);
       showToast({
         type: 'error',
@@ -161,10 +170,11 @@ const CameraScreen = () => {
               outputs={[photoOutput]}
               resizeMode="cover"
               implementationMode="compatible"
-              zoom={zoom}
-              torchMode={isFocused ? torchMode : 'off'}
+              torchMode={cameraTorchMode}
               enableNativeTapToFocusGesture={false}
               onConfigured={handleCameraConfigured}
+              onStarted={handleSessionStarted}
+              onStopped={handleSessionStopped}
               onError={handleCameraError}
               pointerEvents="none"
             />
