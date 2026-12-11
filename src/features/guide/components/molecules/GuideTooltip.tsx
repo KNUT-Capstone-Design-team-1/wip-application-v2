@@ -1,8 +1,17 @@
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import {
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+} from 'react-native';
+import { Info } from 'lucide-react-native';
+import { Image } from '@components/common/CustomImage';
 import { styles } from '@features/guide/styles/molecules/GuideTooltip';
 import type { GuideStep, GuideLabels } from '@features/guide/types/guide_type';
 import type { ResolvedTheme } from '@features/guide/constants/guide_defaults';
+import { fontPx, px } from '@utils/responsive';
 
 export interface GuideTooltipProps {
   step: GuideStep;
@@ -19,7 +28,7 @@ export interface GuideTooltipProps {
 
 /**
  * 버튼형 말풍선 — "이전 / 다음·완료 + 건너뛰기" + 스텝 인디케이터(`1/N`).
- * 백드롭 탭으로도 `onNext` 가 호출된다(= 다음으로 진행). 슬라이드형과의 차이점.
+ * standalone 스텝에서는 보조 소제목 및 안내 이미지를 함께 표시한다.
  */
 export const GuideTooltip: React.FC<GuideTooltipProps> = ({
   step,
@@ -31,11 +40,13 @@ export const GuideTooltip: React.FC<GuideTooltipProps> = ({
   onNext,
   onSkip,
 }) => {
+  const { height: windowHeight } = useWindowDimensions();
   const isFirst = index === 0;
   const isLast = index >= total - 1;
+  const imageHeight = Math.min(px(150), windowHeight * 0.22);
 
   return (
-    <View>
+    <View style={styles.container}>
       <View style={styles.header}>
         <Text style={[styles.indicator, { color: theme.button.primaryColor }]}>
           {index + 1} / {total}
@@ -47,16 +58,49 @@ export const GuideTooltip: React.FC<GuideTooltipProps> = ({
         </Pressable>
       </View>
 
-      {!!step.title && (
-        <Text style={[styles.title, { color: theme.tooltip.titleColor }]}>
-          {step.title}
-        </Text>
-      )}
-      <Text
-        style={[styles.description, { color: theme.tooltip.descriptionColor }]}
+      <ScrollView
+        style={styles.bodyScroll}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
       >
-        {step.description}
-      </Text>
+        {!!step.title && (
+          <Text style={[styles.title, { color: theme.tooltip.titleColor }]}>
+            {step.title}
+          </Text>
+        )}
+        {!!step.subtitle && (
+          <View style={styles.subtitleRow}>
+            <Info
+              size={fontPx(18)}
+              color={theme.tooltip.backgroundColor}
+              fill={theme.tooltip.titleColor}
+            />
+            <Text
+              style={[styles.subtitle, { color: theme.tooltip.titleColor }]}
+            >
+              {step.subtitle}
+            </Text>
+          </View>
+        )}
+        <Text
+          style={[
+            styles.description,
+            { color: theme.tooltip.descriptionColor },
+            !!step.image && styles.descriptionWithImage,
+          ]}
+        >
+          {step.description}
+        </Text>
+        {!!step.image && (
+          <View style={styles.imageWrapper}>
+            <Image
+              source={step.image}
+              style={[styles.guideImage, { height: imageHeight }]}
+              contentFit="contain"
+            />
+          </View>
+        )}
+      </ScrollView>
 
       <View style={styles.actions}>
         {!isFirst && (

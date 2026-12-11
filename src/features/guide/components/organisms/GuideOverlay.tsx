@@ -75,6 +75,7 @@ const GuideOverlayActive: React.FC<GuideOverlayActiveProps> = ({
     rect,
     stepIndex,
     animation,
+    Boolean(step?.standalone),
   );
 
   const handleBackdropPress = useCallback(() => {
@@ -128,7 +129,8 @@ const GuideOverlayActive: React.FC<GuideOverlayActiveProps> = ({
           <Defs>
             <Mask id="guide-hole">
               <SvgRect x={0} y={0} width={W} height={H} fill="#fff" />
-              {rect &&
+              {!layout.isStandalone &&
+                rect &&
                 (layout.isCircle ? (
                   <Circle
                     cx={layout.circleCenter.x}
@@ -166,13 +168,16 @@ const GuideOverlayActive: React.FC<GuideOverlayActiveProps> = ({
         onPress={handleBackdropPress}
       />
 
-      {rect && (
+      {(rect || layout.isStandalone) && (
         <Animated.View
           onLayout={onCardLayout}
           style={[
             styles.card,
             {
               top: layout.top,
+              left: layout.cardLeft,
+              width: layout.maxCardWidth,
+              maxHeight: layout.maxCardHeight,
               backgroundColor: theme.tooltip.backgroundColor,
               borderColor: theme.tooltip.borderColor,
               borderWidth: theme.tooltip.borderWidth,
@@ -181,7 +186,7 @@ const GuideOverlayActive: React.FC<GuideOverlayActiveProps> = ({
             cardStyle,
           ]}
         >
-          {arrowSize > 0 && (
+          {!layout.isStandalone && arrowSize > 0 && (
             <View
               pointerEvents="none"
               style={[

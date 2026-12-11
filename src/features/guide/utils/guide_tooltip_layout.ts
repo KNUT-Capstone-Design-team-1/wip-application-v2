@@ -7,21 +7,28 @@ import {
 } from '../constants/guide_tooltip_constant';
 import { computeCutout, resolveTooltipSide } from './guide_measure';
 
+const MAX_TOOLTIP_CARD_WIDTH = 420;
+const STANDALONE_VERTICAL_MARGIN = 16;
+
 export interface TooltipLayout {
+  isStandalone: boolean;
   cutout: Rect;
   isCircle: boolean;
   circleCenter: { x: number; y: number };
   circleRadius: number;
   side: 'top' | 'bottom';
   top: number;
+  cardLeft: number;
+  maxCardWidth: number;
+  maxCardHeight: number;
   slideWidth: number;
-  // 말풍선 좌측(TOOLTIP_MARGIN 기준) 에서의 화살표 중심 x
+  // 말풍선 좌측 기준에서의 화살표 중심 x
   arrowCenterX: number;
 }
 
 /**
  * 측정된 타겟 rect 와 카드 높이 등으로부터 오버레이가 그릴 컷아웃/말풍선 위치를 계산.
- * rect 가 아직 없으면 0 영역을 돌려주고, 카드 높이가 0이면 폴백 추정치를 사용한다.
+ * standalone 스텝일 때는 컷아웃 없이 화면 중앙에 배치한다.
  */
 export function computeTooltipLayout(args: {
   rect: Rect | null;
@@ -44,51 +51,72 @@ export function computeTooltipLayout(args: {
     defaultPadding,
   } = args;
 
-  const padding = step.padding ?? defaultPadding;
-  const cutout: Rect = rect
-    ? computeCutout(rect, padding)
-    : { x: 0, y: 0, width: 0, height: 0 };
+  const isStandalone = Boolean(step.standalone);
+  const maxCardWidth = Math.min(
+    windowWidth - TOOLTIP_MARGIN * 2,
+    MAX_TOOLTIP_CARD_WIDTH,
+  );
+  const maxCardHeight = Math.max(
+    200,
+    windowHeight - insetTop - insetBottom - STANDALONE_VERTICAL_MARGIN * 2,
+  );
+  const cardLeft = Math.max(TOOLTIP_MARGIN, (windowWidth - maxCardWidth) / 2);
 
-  const isCircle = step.shape === 'circle';
+  const padding = step.padding ?? defaultPadding;
+  const cutout: Rect =
+    !isStandalone && rect
+      ? computeCutout(rect, padding)
+      : { x: 0, y: 0, width: 0, height: 0 };
+
+  const isCircle = !isStandalone && step.shape === 'circle';
   const circleCenter = {
     x: cutout.x + cutout.width / 2,
     y: cutout.y + cutout.height / 2,
   };
   const circleRadius = Math.max(cutout.width, cutout.height) / 2;
 
-  const side = rect
-    ? resolveTooltipSide(cutout, windowHeight, step.tooltipPosition)
-    : 'bottom';
+  const side =
+    !isStandalone && rect
+      ? resolveTooltipSide(cutout, windowHeight, step.tooltipPosition)
+      : 'bottom';
 
-  const estHeight = cardHeight || ESTIMATED_CARD_HEIGHT;
-  const rawTop =
-    side === 'bottom'
-      ? cutout.y + cutout.height + TOOLTIP_GAP
-      : cutout.y - TOOLTIP_GAP - estHeight;
-  const top = Math.max(
-    insetTop + 8,
-    Math.min(rawTop, windowHeight - insetBottom - estHeight - 8),
+  const estHeight = Math.min(
+    cardHeight || (isStandalone ? 340 : ESTIMATED_CARD_HEIGHT),
+    maxCardHeight,
   );
 
-  const slideWidth = windowWidth - TOOLTIP_MARGIN * 2 - TOOLTIP_PADDING_H * 2;
+  const rawTop = isStandalone
+    ? (windowHeight - estHeight) / 2
+    : side === 'bottom'
+      ? cutout.y + cutout.height + TOOLTIP_GAP
+      : cutout.y - TOOLTIP_GAP - estHeight;
 
-  // 화살표가 타겟 중앙을 가리키도록 — 카드 좌측 기준 x 좌표.
-  // 카드 가장자리에 바싹 붙지 않게 ARROW_EDGE_PAD 만큼 안쪽으로 클램프.
-  const cardWidth = windowWidth - TOOLTIP_MARGIN * 2;
+  const verticalPad = isStandalone ? STANDALONE_VERTICAL_MARGIN : 8;
+  const top = Math.max(
+    insetTop + verticalPad,
+    Math.min(rawTop, windowHeight - insetBottom - estHeight - verticalPad),
+  );
+
+  const slideWidth = maxCardWidth - TOOLTIP_PADDING_H * 2;
+
   const ARROW_EDGE_PAD = 20;
   const targetCenterX = rect ? cutout.x + cutout.width / 2 : windowWidth / 2;
   const arrowCenterX = Math.max(
     ARROW_EDGE_PAD,
-    Math.min(targetCenterX - TOOLTIP_MARGIN, cardWidth - ARROW_EDGE_PAD),
+    Math.min(targetCenterX - cardLeft, maxCardWidth - ARROW_EDGE_PAD),
   );
 
   return {
+    isStandalone,
     cutout,
     isCircle,
     circleCenter,
     circleRadius,
     side,
     top,
+    cardLeft,
+    maxCardWidth,
+    maxCardHeight,
     slideWidth,
     arrowCenterX,
   };

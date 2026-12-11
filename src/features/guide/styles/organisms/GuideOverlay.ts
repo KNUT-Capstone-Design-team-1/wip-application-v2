@@ -1,8 +1,5 @@
 import { StyleSheet } from 'react-native';
-import {
-  TOOLTIP_MARGIN,
-  TOOLTIP_PADDING_H,
-} from '@features/guide/constants/guide_tooltip_constant';
+import { TOOLTIP_PADDING_H } from '@features/guide/constants/guide_tooltip_constant';
 
 export const styles = StyleSheet.create({
   overlay: {
@@ -12,8 +9,6 @@ export const styles = StyleSheet.create({
   },
   card: {
     position: 'absolute',
-    left: TOOLTIP_MARGIN,
-    right: TOOLTIP_MARGIN,
     paddingHorizontal: TOOLTIP_PADDING_H,
     paddingVertical: 18,
     shadowColor: '#000',
