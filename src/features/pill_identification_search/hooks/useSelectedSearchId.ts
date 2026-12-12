@@ -13,7 +13,7 @@ import { Keyboard } from 'react-native';
 export const useSelectedSearchId = () => {
   const pathname = usePathname();
 
-  const { resetSelectedMark } = useMarkStore();
+  const { resetSelectedMark } = useMarkStore.getState();
 
   const {
     resetSearchResults,
@@ -21,7 +21,7 @@ export const useSelectedSearchId = () => {
     setIsLoading,
     setSearchParam,
     setTotalDataCount,
-  } = useSearchResultListStore();
+  } = useSearchResultListStore.getState();
 
   // 개별 액션들만 가져와서 불필요한 리렌더링 방지
   const setSideLabelFrontText = useSearchIdStore(

@@ -3,7 +3,7 @@ import { Image as ExpoImage, ImageProps, ImageStyle } from 'expo-image';
 import { Image as RNImage, StyleSheet } from 'react-native';
 
 export const Image = forwardRef<ExpoImage, ImageProps>((props, ref) => {
-  const { source, style, allowDownscaling = false, ...restProps } = props;
+  const { source, style, allowDownscaling = true, ...restProps } = props;
 
   // 1. 에셋 원본 크기 추출을 source에만 의존하도록 분리 (불필요한 재호출 방지)
   const assetMeta = useMemo(() => {

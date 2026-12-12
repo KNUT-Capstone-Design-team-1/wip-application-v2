@@ -8,7 +8,6 @@ import { useHeaderTitleStore } from '@layouts/header/store/header_title_store';
 
 const NoticeDetail = () => {
   const params = useLocalSearchParams();
-  const { setTitle, resetTitle } = useHeaderTitleStore();
 
   // URL 파라미터에서 notice 데이터 파싱
   const notice: INoticeData = params.notice
@@ -16,14 +15,13 @@ const NoticeDetail = () => {
     : null;
 
   useEffect(() => {
+    const { setTitle, resetTitle } = useHeaderTitleStore.getState();
     if (notice) {
       setTitle(notice.title);
     }
 
-    return () => {
-      resetTitle();
-    };
-  }, [notice, resetTitle, setTitle]);
+    return () => resetTitle();
+  }, [notice]);
 
   if (!notice) {
     return null;

@@ -1,10 +1,5 @@
 import { IPillData, TPillDataSearchParam } from '@services/database/types';
 
-export interface ISearchResultData {
-  searchResultData: IPillData[];
-  isLoadingMore?: boolean;
-}
-
 export type TSearchResultListItem =
   { type: 'item'; data: IPillData } | { type: 'ads'; id: string };
 

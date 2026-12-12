@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const Notice = () => {
   const insets = useSafeAreaInsets();
-  const { noticeData, isNoticeLoading } = useNoticeStore();
+  const noticeData = useNoticeStore((s) => s.noticeData);
+  const isNoticeLoading = useNoticeStore((s) => s.isNoticeLoading);
   const { getNoticeList } = useNotices();
 
   useEffect(() => {

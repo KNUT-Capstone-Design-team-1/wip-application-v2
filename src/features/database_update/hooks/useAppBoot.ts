@@ -64,9 +64,10 @@ export const useAppBoot = (
   setIsInitializing: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
   const isBootedRef = useRef(false);
-  const { setStatus, setTablesToUpdate, setUpdateStatus } = useAppInitStore();
 
   useEffect(() => {
+    const { setStatus, setTablesToUpdate, setUpdateStatus } =
+      useAppInitStore.getState();
     const isAlreadyBooted: boolean = isBootedRef.current;
     if (isAlreadyBooted) {
       return;
@@ -112,11 +113,5 @@ export const useAppBoot = (
     };
 
     boot();
-  }, [
-    setStatus,
-    setTablesToUpdate,
-    setUpdateStatus,
-    setUpdateProgress,
-    setIsInitializing,
-  ]);
+  }, [setUpdateProgress, setIsInitializing]);
 };

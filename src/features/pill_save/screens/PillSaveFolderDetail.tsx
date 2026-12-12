@@ -18,7 +18,7 @@ const PillSaveFolderDetail = () => {
   const rawId = Array.isArray(id) ? id[0] : id;
   const folderId = rawId ? parseInt(rawId, 10) : NaN;
 
-  const { remindedItemSeqs, fetchRemindedItemSeqs } = usePillReminderStore();
+  const remindedItemSeqs = usePillReminderStore((s) => s.remindedItemSeqs);
   const [selectedPillForReminder, setSelectedPillForReminder] = useState<{
     seq: string;
     name: string;
@@ -26,8 +26,8 @@ const PillSaveFolderDetail = () => {
 
   useFocusEffect(
     useCallback(() => {
-      fetchRemindedItemSeqs(folderId);
-    }, [fetchRemindedItemSeqs, folderId]),
+      usePillReminderStore.getState().fetchRemindedItemSeqs(folderId);
+    }, [folderId]),
   );
 
   const {

@@ -8,15 +8,12 @@ import Toast from 'react-native-toast-message';
 
 // 복용 알림 목록 화면의 상태 및 액션을 관리하는 커스텀 훅
 export const usePillReminderList = () => {
-  const { showModal } = useCommonModalStore();
+  const showModal = useCommonModalStore.getState().showModal;
 
-  const {
-    reminders,
-    isLoading,
-    fetchReminders,
-    toggleReminder,
-    deleteReminder,
-  } = usePillReminderStore();
+  const reminders = usePillReminderStore((s) => s.reminders);
+  const isLoading = usePillReminderStore((s) => s.isLoading);
+  const { fetchReminders, toggleReminder, deleteReminder } =
+    usePillReminderStore.getState();
 
   // 편집 모드 및 선택된 알림 ID 목록 상태
   const [isEditing, setIsEditing] = useState<boolean>(false);

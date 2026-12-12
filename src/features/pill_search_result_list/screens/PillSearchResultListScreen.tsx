@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLOR } from '@constants/color';
 import { useRouter } from 'expo-router';
 import { useSyncSearchIdStore } from '@features/pill_search_result_list/hooks/useSyncSearchIdStore';
+import { useShallow } from 'zustand/react/shallow';
 
 //  검색 결과 정보 섹션 (태그 및 건수)
 const ResultInfoSection = ({
@@ -54,13 +55,20 @@ const InitialLoadingView = () => (
 const PillSearchResultListScreen = () => {
   const insets = useSafeAreaInsets();
   const {
-    searchResultData,
-    isLoading,
+    isInitialLoading,
     markImages,
     totalDataCount,
-    searchParam,
+    isUnifiedSearch,
     hasMore,
-  } = useSearchResultListStore();
+  } = useSearchResultListStore(
+    useShallow((s) => ({
+      isInitialLoading: s.isLoading && s.searchResultData.length === 0,
+      markImages: s.markImages,
+      totalDataCount: s.totalDataCount,
+      isUnifiedSearch: Boolean(s.searchParam?.KEYWORD),
+      hasMore: s.hasMore,
+    })),
+  );
 
   const { syncToSearchIdStore } = useSyncSearchIdStore();
   const router = useRouter();
@@ -73,16 +81,13 @@ const PillSearchResultListScreen = () => {
      * 통합검색(KEYWORD 파라미터 사용)인 경우 식별검색 폼으로 이동하지 않음
      * TODO: 나중에 통합검색 필터나 전용 화면이 추가되면 해당 화면으로 라우팅되도록 작업 필요
      */
-    if (searchParam?.KEYWORD) {
+    if (isUnifiedSearch) {
       return;
     }
 
     syncToSearchIdStore();
     router.navigate('/pill-identification-search'); // 식별 검색 화면으로 이동 (navigate로 중복 스택 방지)
-  }, [syncToSearchIdStore, router, searchParam]);
-
-  const isInitialLoading = isLoading && searchResultData.length === 0;
-  const isUnifiedSearch = Boolean(searchParam?.KEYWORD);
+  }, [syncToSearchIdStore, router, isUnifiedSearch]);
 
   return (
     <View
@@ -99,14 +104,7 @@ const PillSearchResultListScreen = () => {
         onTagPress={handleTagPress}
       />
 
-      {isInitialLoading ? (
-        <InitialLoadingView />
-      ) : (
-        <SearchResultList
-          searchResultData={searchResultData}
-          isLoadingMore={isLoading}
-        />
-      )}
+      {isInitialLoading ? <InitialLoadingView /> : <SearchResultList />}
 
       {!isInitialLoading && <HealthKrFloatingButton />}
     </View>

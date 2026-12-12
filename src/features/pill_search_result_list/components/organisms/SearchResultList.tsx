@@ -5,11 +5,9 @@ import SearchResultItem from '@features/pill_search_result_list/components/molec
 import { styles } from '@features/pill_search_result_list/styles/organisms/SearchResultList';
 import { usePillSearchResultList } from '@features/pill_search_result_list/hooks/use_pill_search_result_list';
 import { useSearchResultListAdStore } from '@features/pill_search_result_list/store/search_result_list_ad_store';
-import {
-  ISearchResultData,
-  TSearchResultListItem,
-} from '@features/pill_search_result_list/types/pill_search_result_list';
+import { TSearchResultListItem } from '@features/pill_search_result_list/types/pill_search_result_list';
 import NotItem from '@components/common/NotItem';
+import { useSearchResultListStore } from '@features/pill_search_result_list/store/search_result_list_store';
 
 // TODO: 다음 페이지 로드 중 에러 발생 시 재로드 대응 필요 (트리거 방식 또는 재실행)
 
@@ -154,10 +152,9 @@ const ResultFlashList = ({
   );
 };
 
-const SearchResultList = ({
-  searchResultData,
-  isLoadingMore = false,
-}: ISearchResultData) => {
+const SearchResultList = () => {
+  const searchResultData = useSearchResultListStore((s) => s.searchResultData);
+  const isLoading = useSearchResultListStore((s) => s.isLoading);
   const {
     displayList,
     searchItemClickHandler,
@@ -169,7 +166,7 @@ const SearchResultList = ({
     handleScrollEnd,
   } = usePillSearchResultList(searchResultData);
 
-  const isEmpty = searchResultData.length === 0 && !isLoadingMore;
+  const isEmpty = searchResultData.length === 0 && !isLoading;
 
   return (
     <View style={styles.searchResultListContainer}>
@@ -182,7 +179,7 @@ const SearchResultList = ({
           onItemClick={searchItemClickHandler}
           keyExtractor={keyExtractor}
           getItemType={getItemType}
-          isLoadingMore={isLoadingMore}
+          isLoadingMore={isLoading}
           isScrolling={isScrolling}
           handleScrollBegin={handleScrollBegin}
           handleScrollEnd={handleScrollEnd}
@@ -192,9 +189,4 @@ const SearchResultList = ({
   );
 };
 
-export default memo(SearchResultList, (prevProps, nextProps) => {
-  return (
-    prevProps.searchResultData === nextProps.searchResultData &&
-    prevProps.isLoadingMore === nextProps.isLoadingMore
-  );
-});
+export default memo(SearchResultList);

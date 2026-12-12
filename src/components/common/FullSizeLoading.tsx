@@ -7,7 +7,9 @@ import { useFullLoadingStore } from '@store/full_loading_store';
 import { useToast } from '@hooks/use_toast';
 
 const FullSizeLoading = () => {
-  const { isLoading, message, setHide } = useFullLoadingStore();
+  const message = useFullLoadingStore((s) => s.message);
+  const isLoading = useFullLoadingStore((s) => s.isLoading);
+  const setHide = useFullLoadingStore.getState().setHide;
   const backPressTime = useRef<number>(0);
   const { showToast, hideToast } = useToast();
 

@@ -15,7 +15,7 @@ const SearchConditionTags = ({
   markImages,
   onPress,
 }: SearchConditionTagsProps) => {
-  const { searchParam } = useSearchResultListStore();
+  const searchParam = useSearchResultListStore((s) => s.searchParam);
 
   if (!searchParam) {
     return null;
