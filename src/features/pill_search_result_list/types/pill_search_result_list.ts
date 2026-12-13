@@ -7,11 +7,8 @@ export interface IResultItemProps {
   type?: 'item' | 'ads';
   resultItem?: IPillData;
   itemClickHandler?: (seq: string, itemImage: string) => void;
-  shouldLoadImage?: boolean;
-  onImageLoad?: (itemSeq: string) => void;
   // 광고 전용 속성
   adId?: string;
-  isScrolling?: boolean;
 }
 
 export interface ISearchResultListStore {
@@ -23,6 +20,7 @@ export interface ISearchResultListStore {
   hasMore: boolean;
   totalDataCount: number;
   nextCursor: string | null;
+  isScrolling: boolean;
 
   setSearchParam: (param: Partial<TPillDataSearchParam> | null) => void;
   setMarkImages: (images: { code: string; base64: string }[]) => void;
@@ -33,6 +31,7 @@ export interface ISearchResultListStore {
   setHasMore: (hasMore: boolean) => void;
   appendSearchResultData: (newData: IPillData[]) => void;
   setIsLoading: (loading: boolean) => void;
+  setIsScrolling: (isScrolling: boolean) => void;
   getSearchResultData: () => IPillData[];
   getSearchParam: () => Partial<TPillDataSearchParam> | null;
 }

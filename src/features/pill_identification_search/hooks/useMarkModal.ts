@@ -158,11 +158,9 @@ export const useMarkModal = () => {
   );
 
   // 현재 페이지에 표시할 마크 데이터 슬라이스
-  const getCurrentPageData = useCallback(() => {
+  const markDataList = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const endIndex = startIndex + ITEMS_PER_PAGE;
-
-    return allMarkData.slice(startIndex, endIndex);
+    return allMarkData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
   }, [allMarkData, currentPage]);
 
   // 총 페이지 수 계산
@@ -184,7 +182,7 @@ export const useMarkModal = () => {
     deleteSelectedMark,
     searchText,
     setSearchText,
-    markDataList: getCurrentPageData(),
+    markDataList,
     loading,
     error,
     handleSearch,

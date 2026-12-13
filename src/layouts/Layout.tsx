@@ -1,20 +1,27 @@
+import { useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
-import GlobalHeader from './header/GlobalHeader';
 import SearchHeader from './header/SearchHeader';
+import SubHeader from './header/SubHeader';
+
+const renderSubHeader = () => <SubHeader />;
+const renderSearchHeader = () => <SearchHeader />;
 
 const Layout = () => {
   const insets = useSafeAreaInsets();
 
+  const screenOptions = useMemo(
+    () => ({
+      headerShow: true,
+      header: renderSubHeader,
+      contentStyle: { backgroundColor: '#fff', paddingTop: insets.top },
+    }),
+    [insets.top],
+  );
+
   return (
-    <Stack
-      screenOptions={{
-        headerShown: true,
-        header: () => <GlobalHeader />,
-        contentStyle: { backgroundColor: '#fff', paddingTop: insets.top },
-      }}
-    >
-      <Stack.Screen name="(tabs)" />
+    <Stack screenOptions={screenOptions}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
         name="camera/index"
         options={{
@@ -27,7 +34,7 @@ const Layout = () => {
         name="unified-search/index"
         options={{
           headerShown: true,
-          header: () => <SearchHeader />,
+          header: () => <SearchHeader autoFocus={true} />,
           animation: 'none',
         }}
       />
@@ -35,7 +42,7 @@ const Layout = () => {
         name="pill-search-result-list/index"
         options={{
           headerShown: true,
-          header: () => <SearchHeader />,
+          header: renderSearchHeader,
         }}
       />
       <Stack.Screen

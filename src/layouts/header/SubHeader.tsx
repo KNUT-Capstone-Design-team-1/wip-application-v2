@@ -1,4 +1,5 @@
-import { Keyboard, TouchableOpacity, View } from 'react-native';
+import { memo } from 'react';
+import { Keyboard, Pressable, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   ChevronLeft,
@@ -26,8 +27,14 @@ const SubHeader = () => {
     router.back();
   };
 
+  const handleTitleContainerPress = () => {
+    if (Keyboard.isVisible()) {
+      Keyboard.dismiss();
+    }
+  };
+
   return (
-    <View style={styles.container} onTouchStart={Keyboard.dismiss}>
+    <View style={styles.container}>
       <View style={styles.subHeaderContent}>
         <TouchableOpacity
           onPress={handleBackPress}
@@ -41,7 +48,11 @@ const SubHeader = () => {
             strokeWidth={2.5}
           />
         </TouchableOpacity>
-        <View style={styles.headerTitleContainer}>
+        <Pressable
+          style={styles.headerTitleContainer}
+          onPress={handleTitleContainerPress}
+          accessible={false}
+        >
           <BaseText
             weight="bold"
             size={18}
@@ -51,7 +62,7 @@ const SubHeader = () => {
           >
             {title}
           </BaseText>
-        </View>
+        </Pressable>
         {onHelp ? (
           <TouchableOpacity
             onPress={onHelp}
@@ -85,4 +96,4 @@ const SubHeader = () => {
   );
 };
 
-export default SubHeader;
+export default memo(SubHeader);

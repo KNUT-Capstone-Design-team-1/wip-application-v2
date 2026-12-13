@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useRef } from 'react';
+import { memo, useEffect } from 'react';
 import { View } from 'react-native';
 import { Image } from '@components/common/CustomImage';
 import { BaseText } from '@components/common/BaseText';
@@ -15,36 +15,26 @@ import { styles } from '@features/pill_search_result_list/styles/molecules/Searc
 import { searchResultAdManager } from '@features/ads/services/searchResultAdManager';
 import { useSearchResultListAdStore } from '@features/pill_search_result_list/store/search_result_list_ad_store';
 import SearchResultAdSkeleton from './SearchResultAdSkeleton';
+import { useRecyclingState } from '@shopify/flash-list';
+import { useSearchResultListStore } from '@features/pill_search_result_list/store/search_result_list_store';
 
 export interface SearchResultAdItemProps {
   adId: string;
-  isScrolling: boolean;
 }
 
-const SearchResultAdItem = ({ adId, isScrolling }: SearchResultAdItemProps) => {
+const SearchResultAdItem = ({ adId }: SearchResultAdItemProps) => {
+  const isScrolling = useSearchResultListStore((s) => s.isScrolling);
   // 개별 광고 슬롯별 뷰포트 노출 가시성을 Zustand 스토어에서 독립 구독 (전체 리스트 리렌더링 격리)
   const isVisible = useSearchResultListAdStore((state) =>
     state.visibleAdSlotIds.has(adId),
   );
 
   // 이미 이 슬롯에 할당된 광고가 있다면 초기 state로 즉시 주입 (0ms 역스크롤 복원)
-  const [nativeAd, setNativeAd] = useState<NativeAd | null>(() =>
-    searchResultAdManager.getSlotAd(adId),
+  const [nativeAd, setNativeAd] = useRecyclingState<NativeAd | null>(
+    () => searchResultAdManager.getSlotAd(adId),
+    [adId],
   );
-  const [isNoFill, setIsNoFill] = useState(false);
-
-  // 셀 재사용(FlashList recycling) 대응용 Ref
-  const prevAdIdRef = useRef(adId);
-
-  // FlashList 셀 재사용으로 adId가 교체된 경우 상태 동기화
-  useEffect(() => {
-    if (prevAdIdRef.current !== adId) {
-      prevAdIdRef.current = adId;
-      const cached = searchResultAdManager.getSlotAd(adId);
-      setNativeAd(cached);
-      setIsNoFill(false);
-    }
-  }, [adId]);
+  const [isNoFill, setIsNoFill] = useRecyclingState(false, [adId]);
 
   // 뷰포트 & 스크롤 정지 연동 바인딩:
   // 1) 화면(뷰포트)에 50% 이상 노출되었고 (isVisible === true)
@@ -76,7 +66,15 @@ const SearchResultAdItem = ({ adId, isScrolling }: SearchResultAdItemProps) => {
     return () => {
       isCancelled = true;
     };
-  }, [isVisible, isScrolling, nativeAd, isNoFill, adId]);
+  }, [
+    isVisible,
+    isScrolling,
+    nativeAd,
+    isNoFill,
+    adId,
+    setNativeAd,
+    setIsNoFill,
+  ]);
 
   // No-Fill 또는 로드 에러 확정 시 UI에서 완전히 접힘 (리스트 Collapse)
   if (isNoFill) {
@@ -102,6 +100,7 @@ const SearchResultAdItem = ({ adId, isScrolling }: SearchResultAdItemProps) => {
                 style={styles.image}
                 contentFit="cover"
                 transition={200}
+                recyclingKey={nativeAd.responseId || adId}
                 cachePolicy="memory-disk"
               />
             </NativeAsset>

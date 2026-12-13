@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Keyboard, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, Search } from 'lucide-react-native';
@@ -7,9 +7,7 @@ import { fontPx, px } from '@utils/responsive';
 import UnderlineInput from '../atoms/UnderlineInput';
 
 interface IStackedSearchBarProps {
-  nameKeyword: string;
-  onChangeName: (text: string) => void;
-  manufacturer: string;
+  onChangeNameKeyword: (text: string) => void;
   onChangeManufacturer: (text: string) => void;
   onSubmit: () => void;
   onBack?: () => void;
@@ -21,14 +19,14 @@ interface IStackedSearchBarProps {
  * - 흰색 border·shadow 박스가 [제품명/제조사 입력 2줄] + [돋보기]만 감싼다
  */
 const StackedSearchBar = ({
-  nameKeyword,
-  onChangeName,
-  manufacturer,
+  onChangeNameKeyword,
   onChangeManufacturer,
   onSubmit,
   onBack,
 }: IStackedSearchBarProps) => {
   const router = useRouter();
+  const [nameKeyword, setNameKeyword] = useState<string>('');
+  const [manufacturer, setManufacturer] = useState<string>('');
 
   const handleBack = useCallback(() => {
     Keyboard.dismiss();
@@ -41,6 +39,22 @@ const StackedSearchBar = ({
     Keyboard.dismiss();
     onSubmit();
   }, [onSubmit]);
+
+  const handleChangeNameKeyword = useCallback(
+    (text: string) => {
+      setNameKeyword(text);
+      onChangeNameKeyword(text); // 부모의 ref.current만 갱신 (부모 리렌더 X)
+    },
+    [onChangeNameKeyword],
+  );
+
+  const handleChangeManufacturer = useCallback(
+    (text: string) => {
+      setManufacturer(text);
+      onChangeManufacturer(text); // 부모의 ref.current만 갱신 (부모 리렌더 X)
+    },
+    [onChangeManufacturer],
+  );
 
   return (
     <View style={styles.outer}>
@@ -60,13 +74,13 @@ const StackedSearchBar = ({
         <View style={styles.fields}>
           <UnderlineInput
             value={nameKeyword}
-            onChangeText={onChangeName}
+            onChangeText={handleChangeNameKeyword}
             onSubmit={onSubmit}
             placeholder="제품명"
           />
           <UnderlineInput
             value={manufacturer}
-            onChangeText={onChangeManufacturer}
+            onChangeText={handleChangeManufacturer}
             onSubmit={onSubmit}
             placeholder="제조사"
             showUnderline={false}
@@ -136,4 +150,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default StackedSearchBar;
+export default memo(StackedSearchBar);

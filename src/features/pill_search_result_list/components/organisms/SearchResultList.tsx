@@ -1,4 +1,4 @@
-import { useCallback, memo, useRef } from 'react';
+import { useCallback, memo } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { FlashList, ListRenderItem } from '@shopify/flash-list';
 import SearchResultItem from '@features/pill_search_result_list/components/molecules/SearchResultItem';
@@ -30,7 +30,6 @@ const ResultFlashList = ({
   keyExtractor,
   getItemType,
   isLoadingMore,
-  isScrolling,
   handleScrollBegin,
   handleScrollEnd,
 }: {
@@ -40,12 +39,9 @@ const ResultFlashList = ({
   keyExtractor: (item: TSearchResultListItem, index: number) => string;
   getItemType: (item: TSearchResultListItem) => string;
   isLoadingMore: boolean;
-  isScrolling: boolean;
   handleScrollBegin: () => void;
   handleScrollEnd: () => void;
 }) => {
-  const loadedImageSeqs = useRef(new Set<string>());
-
   // 뷰포트 내 광고 슬롯 감지: FlashList의 extraData를 오염시키지 않고 전용 Zustand 스토어에만 업데이트
   const handleViewableItemsChanged = useCallback(
     ({
@@ -83,37 +79,21 @@ const ResultFlashList = ({
     [],
   );
 
-  const handleImageLoad = useCallback((itemSeq: string) => {
-    loadedImageSeqs.current.add(itemSeq);
-  }, []);
-
   const renderItem: ListRenderItem<TSearchResultListItem> = useCallback(
     ({ item }) => {
       if (item.type === 'ads') {
-        return (
-          <SearchResultItem
-            type="ads"
-            adId={item.id}
-            isScrolling={isScrolling}
-          />
-        );
+        return <SearchResultItem type="ads" adId={item.id} />;
       }
-
-      const pill = item.data;
-      const isLoaded = loadedImageSeqs.current.has(pill.ITEM_SEQ);
-      const shouldLoadImage = isLoaded || !isScrolling;
 
       return (
         <SearchResultItem
           type="item"
-          resultItem={pill}
+          resultItem={item.data}
           itemClickHandler={onItemClick}
-          shouldLoadImage={shouldLoadImage}
-          onImageLoad={handleImageLoad}
         />
       );
     },
-    [onItemClick, isScrolling, handleImageLoad],
+    [onItemClick],
   );
 
   const renderSeparator = useCallback(() => <View style={styles.hr} />, []);
@@ -133,7 +113,6 @@ const ResultFlashList = ({
       style={styles.searchResultListWrapper}
       contentContainerStyle={styles.searchResultListContentContainer}
       data={data}
-      extraData={isScrolling}
       renderItem={renderItem}
       keyExtractor={keyExtractor}
       getItemType={getItemType}
@@ -148,6 +127,7 @@ const ResultFlashList = ({
       onMomentumScrollEnd={handleScrollEnd}
       onViewableItemsChanged={handleViewableItemsChanged}
       viewabilityConfig={VIEWABILITY_CONFIG}
+      drawDistance={400}
     />
   );
 };
@@ -161,7 +141,6 @@ const SearchResultList = () => {
     keyExtractor,
     getItemType,
     loadMorePills,
-    isScrolling,
     handleScrollBegin,
     handleScrollEnd,
   } = usePillSearchResultList(searchResultData);
@@ -180,7 +159,6 @@ const SearchResultList = () => {
           keyExtractor={keyExtractor}
           getItemType={getItemType}
           isLoadingMore={isLoading}
-          isScrolling={isScrolling}
           handleScrollBegin={handleScrollBegin}
           handleScrollEnd={handleScrollEnd}
         />

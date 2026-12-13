@@ -13,6 +13,7 @@ export const useSearchResultListStore = create<ISearchResultListStore>(
     hasMore: true, // 추가 로드 가능한 데이터 존재 여부
     totalDataCount: 0, // 총 검색 결과 데이터 수
     nextCursor: null, // 다음 페이지 조회를 위한 커서 토큰
+    isScrolling: false, // 스크롤 중인지 확인
 
     //  새로운 검색 파라미터 설정 및 페이지네이션 정보 초기화
     setSearchParam: (param: Partial<TPillDataSearchParam> | null) =>
@@ -45,6 +46,7 @@ export const useSearchResultListStore = create<ISearchResultListStore>(
         hasMore: true,
         nextCursor: null,
         isLoading: true,
+        isScrolling: false,
       }),
 
     /**
@@ -80,6 +82,12 @@ export const useSearchResultListStore = create<ISearchResultListStore>(
       set({
         isLoading: loading,
       }),
+
+    setIsScrolling(isScrolling) {
+      set((state) =>
+        state.isScrolling === isScrolling ? state : { isScrolling },
+      );
+    },
 
     //  현재 저장된 검색 결과 데이터 반환
     getSearchResultData: () => get().searchResultData,

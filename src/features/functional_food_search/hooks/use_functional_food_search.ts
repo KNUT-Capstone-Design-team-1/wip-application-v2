@@ -22,8 +22,8 @@ const INITIAL_QUERY: ISubmittedQuery = {
 /** 마지막으로 제출한 검색 조건으로 페이지를 이어 읽고 오래된 응답은 무시한다. */
 export const useFunctionalFoodSearch = () => {
   const { showToast } = useToast();
-  const [nameKeyword, setNameKeyword] = useState('');
-  const [manufacturer, setManufacturer] = useState('');
+  const nameKeywordRef = useRef<string>('');
+  const manufacturerRef = useRef<string>('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [submittedQuery, setSubmittedQuery] =
     useState<ISubmittedQuery>(INITIAL_QUERY);
@@ -116,24 +116,38 @@ export const useFunctionalFoodSearch = () => {
     }
   }, [hasMore, isLoading, page, submittedQuery.params]);
 
+  const onChangeNameKeyword = useCallback((text: string) => {
+    nameKeywordRef.current = text;
+  }, []);
+
+  const onChangeManufacturer = useCallback((text: string) => {
+    manufacturerRef.current = text;
+  }, []);
+
   const onSubmitSearch = useCallback(() => {
-    submitSearch(nameKeyword, manufacturer, selectedCategory);
-  }, [submitSearch, nameKeyword, manufacturer, selectedCategory]);
+    submitSearch(
+      nameKeywordRef.current,
+      manufacturerRef.current,
+      selectedCategory,
+    );
+  }, [submitSearch, selectedCategory]);
 
   const onSelectCategory = useCallback(
     (category: string) => {
       const nextCategory = selectedCategory === category ? '' : category;
       setSelectedCategory(nextCategory);
-      submitSearch(nameKeyword, manufacturer, nextCategory);
+      submitSearch(
+        nameKeywordRef.current,
+        manufacturerRef.current,
+        nextCategory,
+      );
     },
-    [submitSearch, nameKeyword, manufacturer, selectedCategory],
+    [submitSearch, selectedCategory],
   );
 
   return {
-    nameKeyword,
-    setNameKeyword,
-    manufacturer,
-    setManufacturer,
+    onChangeNameKeyword,
+    onChangeManufacturer,
     selectedCategory,
     items,
     totalCount,

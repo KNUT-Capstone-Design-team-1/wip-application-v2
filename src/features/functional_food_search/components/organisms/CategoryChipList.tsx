@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { px } from '@utils/responsive';
@@ -70,4 +71,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default CategoryChipList;
+export default memo(CategoryChipList);

@@ -1,6 +1,7 @@
-import { memo, useMemo, useState } from 'react';
-import { Image } from '@components/common/CustomImage';
+import { memo, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
+import { useRecyclingState } from '@shopify/flash-list';
+import { Image } from '@components/common/CustomImage';
 import { BaseText } from '@components/common/BaseText';
 import SearchListRow from '@features/shared/components/SearchListRow';
 import { styles } from '@features/pill_search_result_list/styles/molecules/SearchResultItem';
@@ -12,32 +13,41 @@ import {
 } from '@features/pill_search_result_list/utils/pill_image_util';
 import SearchResultAdItem from './SearchResultAdItem';
 import PillImageFallback from '@components/common/PillImageFallback';
+import { useSearchResultListStore } from '@features/pill_search_result_list/store/search_result_list_store';
+import {
+  addImageSeqLoaded,
+  isImageSeqLoaded,
+} from '@features/pill_search_result_list/services/search_result_loaded_image_service';
 
 interface IPillThumbnail {
   imageUri?: string | null;
   itemSeq: string;
-  shouldLoadImage?: boolean;
-  onImageLoad?: (itemSeq: string) => void;
 }
 
 // 알약 썸네일 이미지 컴포넌트
-const PillThumbnail = ({
-  imageUri,
-  itemSeq,
-  shouldLoadImage = true,
-  onImageLoad,
-}: IPillThumbnail) => {
+const PillThumbnail = memo(({ imageUri, itemSeq }: IPillThumbnail) => {
   const normalizedUri = useMemo(() => normalizeImageUri(imageUri), [imageUri]);
+  const shouldLoadImage = useSearchResultListStore(
+    (s) => isImageSeqLoaded(itemSeq) || !s.isScrolling,
+  );
 
-  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const [failedUri, setFailedUri] = useRecyclingState<string | null>(null, [
+    itemSeq,
+    normalizedUri,
+  ]);
 
   // FlashList 재활용 및 스크롤 중 깜빡임 방지를 위한 동기적 래치 (커밋 전 즉시 재계산으로 2차 커밋 방지)
-  const [loadedSeq, setLoadedSeq] = useState<string | null>(
-    shouldLoadImage ? itemSeq : null,
+  const [loadedSeq, setLoadedSeq] = useRecyclingState<string | null>(
+    () => (shouldLoadImage ? itemSeq : null),
+    [itemSeq],
   );
-  if (shouldLoadImage && loadedSeq !== itemSeq) {
-    setLoadedSeq(itemSeq);
-  }
+
+  useEffect(() => {
+    if (shouldLoadImage && loadedSeq !== itemSeq) {
+      setLoadedSeq(itemSeq);
+    }
+  }, [shouldLoadImage, loadedSeq, itemSeq, setLoadedSeq]);
+
   const isImageActive = shouldLoadImage || loadedSeq === itemSeq;
 
   return (
@@ -54,7 +64,7 @@ const PillThumbnail = ({
             recyclingKey={itemSeq}
             cachePolicy={'memory-disk'}
             priority={'low'}
-            onLoad={() => onImageLoad?.(itemSeq)}
+            onLoad={() => addImageSeqLoaded(itemSeq)}
             onError={() => setFailedUri(normalizedUri)}
           />
         ) : null
@@ -65,7 +75,9 @@ const PillThumbnail = ({
       )}
     </View>
   );
-};
+});
+
+PillThumbnail.displayName = 'PillThumbnail';
 
 // 알약 상세 정보 텍스트 컴포넌트
 const PillInfo = ({ pill }: { pill: IPillData }) => {
@@ -75,7 +87,7 @@ const PillInfo = ({ pill }: { pill: IPillData }) => {
   const formattedKeyword = useMemo(() => {
     if (!pill.EFFECT_KEYWORD) return '';
     return pill.EFFECT_KEYWORD.split(',')
-      .map((word) => word.trim().split('').join('\u2060'))
+      .map((word) => word.trim())
       .join(' · ');
   }, [pill.EFFECT_KEYWORD]);
 
@@ -98,7 +110,7 @@ const PillInfo = ({ pill }: { pill: IPillData }) => {
         numberOfLines={2}
         ellipsizeMode="tail"
         lineBreakStrategyIOS="hangul-word"
-        textBreakStrategy="highQuality"
+        textBreakStrategy="simple"
       >
         {formattedKeyword}
       </BaseText>
@@ -137,16 +149,11 @@ const SearchResultItem = ({
   type = 'item',
   resultItem,
   itemClickHandler,
-  shouldLoadImage = true,
-  onImageLoad,
   adId,
-  isScrolling = false,
 }: IResultItemProps) => {
   if (type === 'ads') {
     if (!adId) return null;
-    return (
-      <SearchResultAdItem key={adId} adId={adId} isScrolling={isScrolling} />
-    );
+    return <SearchResultAdItem adId={adId} />;
   }
 
   if (!resultItem || !itemClickHandler) {
@@ -161,11 +168,8 @@ const SearchResultItem = ({
       }
       leading={
         <PillThumbnail
-          key={resultItem.ITEM_SEQ}
           imageUri={resultItem.ITEM_IMAGE}
           itemSeq={resultItem.ITEM_SEQ}
-          shouldLoadImage={shouldLoadImage}
-          onImageLoad={onImageLoad}
         />
       }
     >
@@ -179,13 +183,12 @@ export default memo(SearchResultItem, (prev, next) => {
 
   // 1. 광고 아이템일 때: 가시성은 Zustand 스토어에서 슬롯별 독립 구독
   if (prev.type === 'ads') {
-    return prev.adId === next.adId && prev.isScrolling === next.isScrolling;
+    return prev.adId === next.adId;
   }
 
   // 2. 일반 알약 아이템일 때: 광고 상태 변화로 인한 무차별 리렌더링 완전 차단
   return (
     prev.resultItem?.ITEM_SEQ === next.resultItem?.ITEM_SEQ &&
-    prev.shouldLoadImage === next.shouldLoadImage &&
     prev.itemClickHandler === next.itemClickHandler
   );
 });
