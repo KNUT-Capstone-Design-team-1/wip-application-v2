@@ -3,10 +3,9 @@ import { buildTableKeywordScript } from './table_keyword_script';
 import { hasKeywordMatch } from './keyword_matches';
 import { decodeHTMLEntities } from './xml_parser';
 
-// 표 문서·스타일·검색 스크립트 조합.
+// 표 문서·스타일·검색 스크립트 조합 (검색어와 무관하게 html당 1회만 생성).
 export const buildTableWebViewHtml = (
   html: string,
-  keywords: readonly string[],
   platform: string,
   documentId: string,
 ): string => {
@@ -16,7 +15,7 @@ export const buildTableWebViewHtml = (
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
         <style>${buildTableDocumentStyles(platform)}</style>
-        <script>${buildTableKeywordScript(keywords, documentId)}</script>
+        <script>${buildTableKeywordScript(documentId)}</script>
       </head>
       <body>
         <div id="table-content">

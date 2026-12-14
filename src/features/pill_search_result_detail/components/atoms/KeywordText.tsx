@@ -16,8 +16,13 @@ const KeywordText = ({ text, targetId, ...props }: KeywordTextProps) => {
     () => findKeywordMatches(text, keywords),
     [text, keywords],
   );
+  const hasMatches = matches.length > 0;
   const { ref, onTextLayout } = useKeywordTextTargets(text, matches, targetId);
   const children = useMemo(() => {
+    if (!hasMatches) {
+      return text;
+    }
+
     const parts = [];
     let from = 0;
 
@@ -34,10 +39,15 @@ const KeywordText = ({ text, targetId, ...props }: KeywordTextProps) => {
     parts.push(text.slice(from));
 
     return parts;
-  }, [text, matches]);
+  }, [text, matches, hasMatches]);
 
   return (
-    <BaseText {...props} ref={ref} onTextLayout={onTextLayout}>
+    // 매칭된 문단에만 ref와 onTextLayout을 부착해 일반 열람 시 네이티브 줄 측정 폭풍 차단
+    <BaseText
+      {...props}
+      ref={hasMatches ? ref : undefined}
+      onTextLayout={hasMatches ? onTextLayout : undefined}
+    >
       {children}
     </BaseText>
   );

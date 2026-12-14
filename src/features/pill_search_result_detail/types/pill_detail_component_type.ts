@@ -57,6 +57,7 @@ export interface SkeletonBoxProps {
   height?: number;
   borderRadius?: number;
   style?: StyleProp<ViewStyle>;
+  opacity: Animated.Value;
 }
 
 export interface KeywordInfoRowProps {

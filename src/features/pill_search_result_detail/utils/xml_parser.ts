@@ -10,6 +10,12 @@ import type {
 } from '../types/pill_document_type';
 import { XMLParser } from 'fast-xml-parser';
 
+// stateless 파서 인스턴스를 재사용해 상세 XML 파싱마다 반복 생성 비용 제거
+const xmlParser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@_',
+});
+
 // 단일·반복 XML 노드를 동일한 배열로 변환.
 const asArray = <T>(value?: T | T[]): T[] => {
   const hasNoValue = !value;
@@ -94,11 +100,7 @@ export const xmlToJson = (xml: string): { doc: PillDocument | null } => {
   }
 
   try {
-    const parser = new XMLParser({
-      ignoreAttributes: false,
-      attributeNamePrefix: '@_',
-    });
-    const raw: { DOC?: RawDocument } = parser.parse(xml);
+    const raw: { DOC?: RawDocument } = xmlParser.parse(xml);
 
     const document = raw?.DOC;
     const hasNoDocument = !document;

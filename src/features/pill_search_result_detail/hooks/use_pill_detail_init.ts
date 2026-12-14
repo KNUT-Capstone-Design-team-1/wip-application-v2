@@ -12,9 +12,15 @@ export const usePillDetailInit = () => {
 
   useFocusEffect(
     useCallback(() => {
-      void load();
+      // 스켈레톤 첫 프레임 페인트 이후 데이터 로드를 시작해 push 전환 경합 완화
+      const frameId = requestAnimationFrame(() => {
+        void load();
+      });
 
-      return cancel;
+      return () => {
+        cancelAnimationFrame(frameId);
+        cancel();
+      };
     }, [load, cancel]),
   );
 

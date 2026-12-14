@@ -39,7 +39,7 @@ const PillDetailDisclaimer = () => (
 
 // 본문 레이아웃·스크롤 연결.
 const PillDetailContent = () => {
-  const { scrollRef, onScroll, onScrollBeginDrag } =
+  const { scrollRef, onScroll, onScrollBeginDrag, onContentSizeChange } =
     useKeywordNavigationScroll();
 
   return (
@@ -49,7 +49,10 @@ const PillDetailContent = () => {
       <View
         style={styles.contentWrapper}
         onStartShouldSetResponderCapture={() => {
-          Keyboard.dismiss();
+          // 키보드가 실제로 열려 있을 때만 네이티브 dismiss 호출
+          if (Keyboard.isVisible()) {
+            Keyboard.dismiss();
+          }
 
           return false;
         }}
@@ -60,6 +63,7 @@ const PillDetailContent = () => {
           ref={scrollRef}
           onScroll={onScroll}
           onScrollBeginDrag={onScrollBeginDrag}
+          onContentSizeChange={onContentSizeChange}
           scrollEventThrottle={16}
           removeClippedSubviews={false}
           style={styles.scrollViewWrapper}

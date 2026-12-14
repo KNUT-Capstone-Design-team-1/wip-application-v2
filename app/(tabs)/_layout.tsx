@@ -12,6 +12,7 @@ export default function TabsLayout() {
     <Tabs
       tabBar={renderTabBar}
       screenOptions={{ headerShown: true, header: renderSubHeader }}
+      activityEnabled
     >
       <Tabs.Screen
         name="index"
@@ -20,6 +21,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="nearby-pharmacy/index"
         options={{ title: '주변약국' }}
+        activityEnabled={false}
       />
       <Tabs.Screen name="pill-save/index" options={{ title: '보관함' }} />
       <Tabs.Screen name="setting/index" options={{ title: '설정' }} />
