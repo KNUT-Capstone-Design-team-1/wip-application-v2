@@ -2,6 +2,7 @@ import React, { memo, useMemo } from 'react';
 import MapView from 'react-native-maps';
 import { styles } from '@features/nearby_pharmacy/styles/NearbyPharmacyScreen';
 import { bottomTabSize } from '@constants/size';
+import { MAP_CAMERA_ZOOM_RANGE } from '@features/nearby_pharmacy/constants/map';
 import { IPharmacyMapProps } from '@features/nearby_pharmacy/types/pharmacy_map_type';
 import {
   filterValidClusterItems,
@@ -34,6 +35,39 @@ const PharmacyMap = ({
     [selectedPharmacy],
   );
 
+  // 선택된 약국이 클러스터 내부에 묶여 있는지 렌더 루프 밖에서 1회 계산(F-11)
+  const isSelectedInCluster = useMemo(() => {
+    const selectedId = selectedPharmacy?.id;
+
+    if (!selectedId || !getClusterPharmacyIds) {
+      return false;
+    }
+
+    for (const item of validItems) {
+      const isCluster = 'cluster' in item.properties && item.properties.cluster;
+      if (!isCluster) {
+        continue;
+      }
+
+      const clusterId = item.properties.cluster_id as number;
+      if (getClusterPharmacyIds(clusterId).includes(selectedId)) {
+        return true;
+      }
+    }
+
+    return false;
+  }, [validItems, selectedPharmacy?.id, getClusterPharmacyIds]);
+
+  const mapPadding = useMemo(
+    () => ({
+      top: 0,
+      bottom: bottomTabSize.height + insets.bottom,
+      left: 0,
+      right: 0,
+    }),
+    [insets.bottom],
+  );
+
   return (
     <MapView
       ref={mapRef}
@@ -46,17 +80,8 @@ const PharmacyMap = ({
       userInterfaceStyle="light"
       minZoomLevel={6}
       maxZoomLevel={19}
-      cameraZoomRange={{
-        minCenterCoordinateDistance: 500,
-        maxCenterCoordinateDistance: 2000000,
-        animated: true,
-      }}
-      mapPadding={{
-        top: 0,
-        bottom: bottomTabSize.height + insets.bottom,
-        left: 0,
-        right: 0,
-      }}
+      cameraZoomRange={MAP_CAMERA_ZOOM_RANGE}
+      mapPadding={mapPadding}
     >
       {/* Fabric New Architecture 직속 자식 마커 렌더링 */}
       {renderPharmacyMarkers({
@@ -64,7 +89,7 @@ const PharmacyMap = ({
         pharmaciesById,
         selectedPharmacy,
         selectedCoordinate,
-        getClusterPharmacyIds,
+        isSelectedInCluster,
         onPharmacyPress,
         onClusterPress,
       })}

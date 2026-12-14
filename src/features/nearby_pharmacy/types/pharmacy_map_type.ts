@@ -29,16 +29,20 @@ export type TPharmacyClusterItem =
   PointFeature<IPharmacyPointProps> | ClusterFeature<AnyProps>;
 
 export interface IPharmacyMarkerProps {
-  coordinate: LatLng;
-  pharmacy: INearbyPharmacies;
+  latitude: number;
+  longitude: number;
+  pharmacy: INearbyPharmacies | null;
   selected: boolean;
+  opacity?: number;
   onPress: (pharmacy: INearbyPharmacies) => void;
 }
 
 export interface IPharmacyClusterMarkerProps {
-  coordinate: LatLng;
+  clusterId: number;
+  latitude: number;
+  longitude: number;
   count: number;
-  onPress: () => void;
+  onPress: (clusterId: number) => void;
 }
 
 export interface IPharmacyMapProps {
@@ -60,7 +64,7 @@ export interface IRenderPharmacyMarkersParams {
   pharmaciesById: Map<string, INearbyPharmacies>;
   selectedPharmacy?: INearbyPharmacies | null;
   selectedCoordinate: LatLng | null;
-  getClusterPharmacyIds?: (clusterId: number) => string[];
+  isSelectedInCluster: boolean;
   onPharmacyPress: (pharmacy: INearbyPharmacies) => void;
   onClusterPress: (clusterId: number) => void;
 }

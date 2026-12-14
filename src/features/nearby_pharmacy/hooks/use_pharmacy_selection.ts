@@ -17,6 +17,7 @@ import { useAppTrackStore } from '@store/app_track_store';
 // 약국 마커 선택 및 클러스터 팝업 상호작용 전담 훅
 export const usePharmacySelection = (
   mapRef: RefObject<MapView | null>,
+  onProgrammaticMove?: (durationMs?: number) => void,
 ): IUsePharmacySelectionReturn => {
   const { showToast } = usePharmacyToast();
 
@@ -94,6 +95,7 @@ export const usePharmacySelection = (
       // 하단 카드에 가려지지 않도록 오프셋 적용하여 상세 줌 레벨로 이동
       const latOffset = DETAIL_LATITUDE_DELTA * 0.18;
 
+      onProgrammaticMove?.(400);
       mapRef.current?.animateToRegion(
         {
           latitude: coordinate.latitude - latOffset,
@@ -104,7 +106,7 @@ export const usePharmacySelection = (
         400,
       );
     },
-    [mapRef],
+    [mapRef, onProgrammaticMove],
   );
 
   return {

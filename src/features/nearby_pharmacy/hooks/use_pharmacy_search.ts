@@ -18,8 +18,8 @@ export const usePharmacySearch = (): IUsePharmacySearchReturn => {
   // 조회된 약국 데이터 목록
   const [pharmacies, setPharmacies] = useState<INearbyPharmacies[]>([]);
 
-  // 데이터 조회 로딩 상태
-  const [loading, setLoading] = useState(true);
+  // 데이터 조회 로딩 상태 (초기 위치 실패·권한 거부 시 영구 스피너 고착 방지)
+  const [loading, setLoading] = useState(false);
 
   // 마지막으로 검색을 수행한 중심 좌표
   const [lastFetchedCenter, setLastFetchedCenter] =

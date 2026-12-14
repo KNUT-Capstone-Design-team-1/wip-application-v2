@@ -2,7 +2,6 @@ import { useMemo, useCallback, useRef, useEffect } from 'react';
 import { Region } from 'react-native-maps';
 import { nearbyPharmacyService } from '@features/nearby_pharmacy/services/nearby_pharmacy_service';
 import { usePharmacyToast } from '@features/nearby_pharmacy/hooks/use_pharmacy_toast';
-import { usePharmacyCurrentTime } from '@features/nearby_pharmacy/hooks/use_pharmacy_current_time';
 import { isPharmacyOpenNow } from '@features/nearby_pharmacy/utils/business_hours';
 import {
   ILastFetchedCenter,
@@ -24,9 +23,6 @@ export const useResearchPharmacy = (
 ): IUseResearchPharmacyReturn => {
   // 토스트 메시지 훅
   const { showToast } = usePharmacyToast();
-
-  // 현재 시각 구독 (영업 상태 실시간 판별)
-  const currentTime = usePharmacyCurrentTime();
 
   // 비동기 응답 시점의 최신 isOpenOnly 필터 상태 참조
   const isOpenOnlyRef = useRef(isOpenOnly);
@@ -50,8 +46,9 @@ export const useResearchPharmacy = (
 
       // '영업 중인 약국만 표시' 필터가 활성화된 상태에서 표시할 영업 중인 약국이 없으면 안내 토스트 출력
       if (isOpenOnlyRef.current && result) {
+        const now = new Date();
         const hasOpenPharmacy = result.some((pharmacy) =>
-          isPharmacyOpenNow(pharmacy.openTime, pharmacy.closeTime, currentTime),
+          isPharmacyOpenNow(pharmacy.openTime, pharmacy.closeTime, now),
         );
 
         if (!hasOpenPharmacy) {
@@ -62,7 +59,7 @@ export const useResearchPharmacy = (
         }
       }
     }
-  }, [currentTime, fetchPharmacies, onResetSelection, region, showToast]);
+  }, [fetchPharmacies, onResetSelection, region, showToast]);
 
   return { shouldResearch, handleResearchHere };
 };

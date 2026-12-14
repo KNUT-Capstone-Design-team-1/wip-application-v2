@@ -66,7 +66,8 @@ export interface IStockInquiryPillContext {
 // 위치 가용성 검증 결과 타입
 export type TLocationCheckResult =
   | { success: true }
-  | { success: false; reason: 'permission_denied' | 'gps_disabled' };
+  | { success: false; reason: 'permission_denied'; canAskAgain: boolean }
+  | { success: false; reason: 'gps_disabled' };
 
 // 전화 걸기 액션 결과 모델
 export interface IPharmacyCallResult {

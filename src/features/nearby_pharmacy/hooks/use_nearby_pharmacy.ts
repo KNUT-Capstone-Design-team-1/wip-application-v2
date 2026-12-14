@@ -19,8 +19,15 @@ export const useNearbyPharmacy = () => {
     usePharmacySearch();
 
   // 2. 지도 위치 및 권한 관리 훅 (위치 확인 시 fetchPharmacies 자동 연동)
-  const { location, initialRegion, mapRef, handleLocate, initializeLocation } =
-    usePharmacyLocation(fetchPharmacies);
+  const {
+    location,
+    initialRegion,
+    mapRef,
+    handleLocate,
+    markProgrammaticMove,
+    consumeProgrammaticMove,
+    initializeLocation,
+  } = usePharmacyLocation(fetchPharmacies);
 
   // 3. 약국 마커 선택 및 클러스터 인터랙션 훅
   const {
@@ -32,7 +39,7 @@ export const useNearbyPharmacy = () => {
     openClusterList,
     closeClusterList,
     handleClusterPharmacySelect,
-  } = usePharmacySelection(mapRef);
+  } = usePharmacySelection(mapRef, markProgrammaticMove);
 
   // 화면 진입 시 최초 1회만 위치 초기화 및 안내 토스트 표시 (탭 전환 시 중복 실행 방지)
   useFocusEffect(
@@ -59,6 +66,7 @@ export const useNearbyPharmacy = () => {
     mapRef,
     initialRegion,
     location,
+    consumeProgrammaticMove,
 
     // 약국 데이터 및 로딩
     pharmacies,
