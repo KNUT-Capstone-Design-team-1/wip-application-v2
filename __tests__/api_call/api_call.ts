@@ -37,6 +37,18 @@ export async function callAPI() {
   const results: Record<string, any> = {};
 
   try {
+    if (apiList.includes('training-data-collector')) {
+      const readImage = (name: string) =>
+        fs.readFileSync(path.join(__dirname, '../fixtures', name), 'base64');
+      results['training-data-collector'] =
+        await CloudFlare.TrainingDataCollectorAPI.requestTrainingDataCollection(
+          {
+            front: readImage('front.jpg'),
+            back: readImage('back.jpg'),
+          },
+        );
+    }
+
     if (apiList.includes('get-pill-image-feature-extraction')) {
       results['get-pill-image-feature-extraction'] =
         await GoogleCloud.PillImageFeatureExtractionAPI.requestPillImageFeatureExtraction(
@@ -114,7 +126,6 @@ export async function callAPI() {
   } catch (e) {
     console.log('[CALL-API] Error occurred.', (e as Error).stack || e);
     throw e;
-  } finally {
-    return results;
   }
+  return results;
 }
