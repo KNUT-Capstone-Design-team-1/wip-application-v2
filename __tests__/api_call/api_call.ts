@@ -40,12 +40,17 @@ export async function callAPI() {
     if (apiList.includes('training-data-collector')) {
       const readImage = (name: string) =>
         fs.readFileSync(path.join(__dirname, '../fixtures', name), 'base64');
+      const images = {
+        front: readImage('front.jpg'),
+        back: readImage('back.jpg'),
+      };
+      const features =
+        await GoogleCloud.PillImageFeatureExtractionAPI.requestPillImageFeatureExtraction(
+          images,
+        );
       results['training-data-collector'] =
         await CloudFlare.TrainingDataCollectorAPI.requestTrainingDataCollection(
-          {
-            front: readImage('front.jpg'),
-            back: readImage('back.jpg'),
-          },
+          { ...images, features: JSON.stringify(features) },
         );
     }
 

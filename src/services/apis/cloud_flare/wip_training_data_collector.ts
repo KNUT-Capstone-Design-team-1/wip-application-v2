@@ -5,17 +5,25 @@ import { getToken } from './token';
 export async function requestTrainingDataCollection(payload: {
   front: string;
   back: string;
+  features: string;
 }) {
   const serviceURL =
     process.env.EXPO_PUBLIC_CLOUD_FLARE_WIP_TRAINING_DATA_COLLECTOR_URL;
-  if (!serviceURL) throw new Error('Missing training data collector URL');
+
+  if (!serviceURL) {
+    throw new Error('Missing training data collector URL');
+  }
+
   const token = await getToken();
-  if (!token) throw new Error('Missing training data collector token');
+
+  if (!token) {
+    throw new Error('Missing training data collector token');
+  }
 
   const upload = async (base64Image: string) => {
     const { data } = await axios.post<{ key: string }>(
       serviceURL,
-      { base64Image },
+      { base64Image, features: payload.features },
       {
         headers: { 'x-auth-token': token },
         timeout: 15000,
