@@ -99,11 +99,12 @@ export const useBottomSheet = () => {
     (noticeData: INoticeData) => {
       handleClose();
 
-      // expo-router를 사용하여 공지사항 상세 화면으로 이동
+      // 대용량 Base64 본문이 URL 파라미터에 직렬화되지 않도록 스토어에 저장 후 ID만 전달
+      useNoticeStore.getState().setNoticeDetail(noticeData);
       router.push({
         pathname: '/notice-detail',
         params: {
-          notice: JSON.stringify(noticeData),
+          id: String(noticeData.idx),
         },
       });
     },

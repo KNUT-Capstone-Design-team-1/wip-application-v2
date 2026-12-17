@@ -7,6 +7,7 @@ import {
   INoticeData,
   INoticeItemProps,
 } from '@features/notice/types/notice_type';
+import { useNoticeStore } from '@features/notice/store/notice_store';
 import { formatDate, isModified } from '@utils/dateUtils';
 
 // 공지사항 텍스트 정보 컴포넌트 (제목 및 날짜)
@@ -51,9 +52,11 @@ const MustReadBadge = ({ mustRead }: { mustRead: number }) => {
 
 const NoticeItem = ({ noticeData }: INoticeItemProps) => {
   const handlePress = useCallback(() => {
+    // 대용량 Base64 본문이 URL 파라미터에 직렬화되지 않도록 스토어에 저장 후 ID만 전달
+    useNoticeStore.getState().setNoticeDetail(noticeData);
     router.push({
       pathname: '/notice-detail',
-      params: { notice: JSON.stringify(noticeData) },
+      params: { id: String(noticeData.idx) },
     });
   }, [noticeData]);
 

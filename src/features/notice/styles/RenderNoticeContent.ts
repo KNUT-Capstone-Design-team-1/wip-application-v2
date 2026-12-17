@@ -1,3 +1,4 @@
+import { COLOR, COLOR_TEXT } from '@constants/color';
 import { px } from '@utils/responsive';
 import { StyleSheet } from 'react-native';
 
@@ -9,5 +10,10 @@ export const styles = StyleSheet.create({
     borderRadius: px(8),
     alignSelf: 'center',
   },
-  text: { lineHeight: px(22) },
+  text: { color: COLOR_TEXT['body'], lineHeight: px(22) },
+  linkText: {
+    color: COLOR.item,
+    lineHeight: px(22),
+    textDecorationLine: 'underline',
+  },
 });

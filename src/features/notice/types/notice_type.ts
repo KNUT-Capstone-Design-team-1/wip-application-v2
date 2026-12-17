@@ -5,7 +5,7 @@ export interface INoticeData {
   idx: number;
   mustRead: number;
   title: string;
-  updateDate: string;
+  updateDate: string | null;
 }
 
 // API 응답 타입
