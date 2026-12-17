@@ -20,19 +20,21 @@ const scheduleRequest = async (
   reminderId: number,
 ): Promise<string> => {
   const identifier = await Notifications.scheduleNotificationAsync(request);
-  let nextTriggerDate: number | null = null;
 
-  try {
-    nextTriggerDate = await Notifications.getNextTriggerDateAsync(
-      request.trigger,
-    );
-  } catch (error) {
-    logger.warn(
-      `[NOTIFICATION] Failed to verify next trigger reminderId=${reminderId} error=${describeScheduleError(error)}`,
-    );
-  }
-
+  // 프로덕션에서는 디버그 로그 전용 getNextTriggerDateAsync IPC를 호출하지 않는다.
   if (__DEV__) {
+    let nextTriggerDate: number | null = null;
+
+    try {
+      nextTriggerDate = await Notifications.getNextTriggerDateAsync(
+        request.trigger,
+      );
+    } catch (error) {
+      logger.warn(
+        `[NOTIFICATION] Failed to verify next trigger reminderId=${reminderId} error=${describeScheduleError(error)}`,
+      );
+    }
+
     logger.info(
       `[NOTIFICATION] reminderId=${reminderId} notificationId=${identifier} trigger=${JSON.stringify(request.trigger)} nextTriggerDate=${nextTriggerDate ?? 'none'} scheduled=true`,
     );

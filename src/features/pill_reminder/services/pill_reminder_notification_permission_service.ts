@@ -68,10 +68,9 @@ export const pillReminderNotificationPermissionService = {
       }
 
       const notificationGranted = finalStatus === 'granted';
-      const exactAlarmState = await this.getNotificationPermissionState();
       const exactAlarmGranted =
         Platform.OS === 'android'
-          ? exactAlarmState.exactAlarmGranted
+          ? await pillReminderNotificationRepository.getExactAlarmPermissionStatus()
           : undefined;
       const isExactAlarmAllowed =
         Platform.OS !== 'android' || exactAlarmGranted !== false;

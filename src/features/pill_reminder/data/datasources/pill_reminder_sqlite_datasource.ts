@@ -1,6 +1,9 @@
 import { runDatabaseTransaction } from '@services/database/transaction';
 import { buildSavedItemMetadata } from '@services/database/queries/saved_item_metadata';
-import { queryRowsInBatches } from '@services/database/query_batch';
+import {
+  queryRowsInBatches,
+  splitQueryValues,
+} from '@services/database/query_batch';
 import { getReminderPillMetadata } from './pill_reminder_item_queries';
 import { getDatabase } from '@services/database/sqlite';
 import {
@@ -537,6 +540,33 @@ export const pillReminderSqliteDataSource = {
       return true;
     } catch (e) {
       logSqliteError('deleteReminder', e);
+      return false;
+    }
+  },
+
+  // 복용 알림 다중 일괄 삭제 (단일 트랜잭션 처리)
+  async deleteReminders(ids: number[]): Promise<boolean> {
+    try {
+      const uniqueIds = [...new Set(ids)];
+      if (uniqueIds.length === 0) {
+        return true;
+      }
+
+      const db = await getDatabase();
+
+      await runDatabaseTransaction(db, async () => {
+        for (const chunk of splitQueryValues(uniqueIds)) {
+          const placeholders = chunk.map(() => '?').join(',');
+          await db.runAsync(
+            `DELETE FROM pill_reminders WHERE id IN (${placeholders})`,
+            chunk,
+          );
+        }
+      });
+
+      return true;
+    } catch (e) {
+      logSqliteError('deleteReminders', e);
       return false;
     }
   },

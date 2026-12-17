@@ -272,6 +272,16 @@ export const pillReminderQueryService = {
     }
   },
 
+  // 등록된 복용 알림 개수만 경량 COUNT(*) 쿼리로 조회
+  async getReminderCount(): Promise<number> {
+    try {
+      return await pillReminderRepository.getExistingReminderCount();
+    } catch (e) {
+      logQueryError('get reminder count', e);
+      return 0;
+    }
+  },
+
   // 복용 알림에 등록된 item_seq 목록 조회 유스케이스
   async getRemindedItemSeqs(folderId?: number): Promise<string[]> {
     try {

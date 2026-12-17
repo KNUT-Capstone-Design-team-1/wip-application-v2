@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { BackHandler } from 'react-native';
 import { usePillReminderStore } from '@features/pill_reminder/store/pill_reminder_store';
 import { useCommonModalStore } from '@store/common_modal_store';
@@ -12,7 +12,7 @@ export const usePillReminderList = () => {
 
   const reminders = usePillReminderStore((s) => s.reminders);
   const isLoading = usePillReminderStore((s) => s.isLoading);
-  const { fetchReminders, toggleReminder, deleteReminder } =
+  const { fetchReminders, toggleReminder, deleteReminders } =
     usePillReminderStore.getState();
 
   // 편집 모드 및 선택된 알림 ID 목록 상태
@@ -50,10 +50,6 @@ export const usePillReminderList = () => {
       return () => subscription.remove();
     }, [isEditing]),
   );
-
-  useEffect(() => {
-    fetchReminders();
-  }, [fetchReminders]);
 
   // 편집 모드 토글 핸들러
   const handleToggleEdit = useCallback(() => {
@@ -135,8 +131,9 @@ export const usePillReminderList = () => {
       cancelText: '취소',
       onConfirm: async () => {
         try {
-          for (const id of selectedIds) {
-            await deleteReminder(id);
+          const success = await deleteReminders(selectedIds);
+          if (!success) {
+            throw new Error('Failed to delete selected reminders');
           }
 
           setSelectedIds([]);
@@ -154,7 +151,7 @@ export const usePillReminderList = () => {
         }
       },
     });
-  }, [selectedIds, showModal, deleteReminder]);
+  }, [selectedIds, showModal, deleteReminders]);
 
   // 새 알림 생성 화면 이동
   const handleCreateReminder = () => {

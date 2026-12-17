@@ -34,6 +34,29 @@ export const pillReminderDeleteService = {
     }
   },
 
+  // 복용 알림 다중 삭제 유스케이스 (DB 일괄 삭제 후 1회만 OS 알림 재스케줄링)
+  async deleteReminders(ids: number[]): Promise<boolean> {
+    try {
+      if (ids.length === 0) {
+        return true;
+      }
+
+      const result = await pillReminderRepository.deleteReminders(ids);
+
+      // SE-10 대응: 디바운스 지연 없이 일괄 삭제 직후 1회 동기 재스케줄링
+      if (result) {
+        await pillReminderNotificationService.rescheduleAllNotifications();
+      }
+
+      return result;
+    } catch (e) {
+      logger.error(
+        `[PILL-REMINDER-DELETE-SERVICE] Failed to delete multiple: ${e}`,
+      );
+      return false;
+    }
+  },
+
   // 모든 복용 알림 전체 삭제 유스케이스
   async deleteAllReminders(): Promise<boolean> {
     try {

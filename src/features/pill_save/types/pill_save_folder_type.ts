@@ -48,10 +48,10 @@ export interface IPillSaveFolderItemProps {
   item: ISavedFolderWithMeta;
 
   // 폴더 클릭 핸들러
-  onPress: () => void;
+  onPress: (item: ISavedFolderWithMeta) => void;
 
   // 롱프레스 핸들러
-  onLongPress?: () => void;
+  onLongPress?: (item: ISavedFolderWithMeta) => void;
 
   // 편집 모드 여부
   isEditing?: boolean;

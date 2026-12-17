@@ -27,6 +27,11 @@ export const databaseUpdateRepository = {
     return databaseUpdateSqliteDataSource.getConfigs(keys);
   },
 
+  // SQLite 데이터소스에서 전체 로컬 설정을 1회로 가져온다.
+  getAllConfigs(): Promise<IConfig[]> {
+    return databaseUpdateSqliteDataSource.getAllConfigs();
+  },
+
   // SQLite 데이터소스에서 테이블을 삭제한다.
   dropTable(table: TDataTable): Promise<void> {
     return databaseUpdateSqliteDataSource.dropTable(table);

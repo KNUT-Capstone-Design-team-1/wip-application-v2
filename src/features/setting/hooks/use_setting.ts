@@ -15,15 +15,15 @@ export const useSetting = () => {
     (state) => state.resetRecentViewed,
   );
 
-  const reminderCount = usePillReminderStore((s) => s.reminders.length);
-  const { fetchReminders, deleteAllReminders } =
+  const reminderCount = usePillReminderStore((s) => s.reminderCount);
+  const { fetchReminderCount, deleteAllReminders } =
     usePillReminderStore.getState();
 
-  // 화면 진입 시 복용 알림 최신 데이터 동기화
+  // 화면 진입 시 복용 알림 개수만 경량 COUNT(*) 쿼리로 동기화
   useFocusEffect(
     useCallback(() => {
-      fetchReminders();
-    }, [fetchReminders]),
+      void fetchReminderCount();
+    }, [fetchReminderCount]),
   );
 
   // 최근 조회한 알약 삭제

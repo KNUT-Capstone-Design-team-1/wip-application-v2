@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { pillSaveService } from '@features/pill_save/services/pill_save_service';
 import { ISavedPillFolder } from '@services/database/types';
 import { useToast } from '@hooks/use_toast';
@@ -21,6 +21,7 @@ type FolderWithPillCount = ISavedPillFolder & {
 export const usePillSaveFolders = () => {
   const [folders, setFolders] = useState<FolderWithPillCount[]>([]);
   const [loading, setLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
 
   // 정렬 옵션 상태
   const [sortOption, setSortOption] =
@@ -39,12 +40,18 @@ export const usePillSaveFolders = () => {
   const { showToast } = useToast();
   const navigation = useNavigation();
 
-  // 폴더 목록 불러오기
+  // 폴더 목록 불러오기 (최초 로드 시에만 로딩 뷰 표시, 재조회는 소프트 리프레시)
   const loadFolders = useCallback(async () => {
-    setLoading(true);
-    const data = await pillSaveService.getFolders(sortOption);
-    setFolders(data);
-    setLoading(false);
+    if (!hasLoadedRef.current) {
+      setLoading(true);
+    }
+    try {
+      const data = await pillSaveService.getFolders(sortOption);
+      setFolders(data);
+    } finally {
+      hasLoadedRef.current = true;
+      setLoading(false);
+    }
   }, [sortOption]);
 
   // 화면 포커스 시 폴더 목록 조회 및 편집 모드 초기화
@@ -182,13 +189,12 @@ export const usePillSaveFolders = () => {
       title: '폴더 삭제',
       message: '선택한 폴더를 정말 삭제하시겠습니까?',
       confirmStyle: 'destructive',
-      // 삭제 확인 시 일괄 삭제 실행
+      // 삭제 확인 시 일괄 삭제 실행 (배치 삭제로 알림 재스케줄링 1회만 호출)
       onConfirm: async () => {
-        const deletionResults = await Promise.all(
-          selectedFolderIds.map((id) => pillSaveService.deleteFolder(id)),
-        );
+        const isDeleted =
+          await pillSaveService.deleteFolders(selectedFolderIds);
 
-        if (deletionResults.some((isDeleted) => !isDeleted)) {
+        if (!isDeleted) {
           showToast({
             type: 'error',
             message: '폴더 삭제에 실패했습니다.',
@@ -196,6 +202,9 @@ export const usePillSaveFolders = () => {
           return;
         }
 
+        // SE-13 대응: 소프트 리프레시 중 삭제 잔상을 막기 위해 낙관적 필터링 즉시 반영
+        const deletedIdSet = new Set(selectedFolderIds);
+        setFolders((prev) => prev.filter((f) => !deletedIdSet.has(f.id)));
         showToast({ type: 'default', message: '폴더가 삭제되었습니다.' });
         setIsEditing(false);
         setSelectedFolderIds([]);

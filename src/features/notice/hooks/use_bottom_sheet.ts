@@ -6,7 +6,22 @@ import { INoticeData } from '@features/notice/types/notice_type';
 import { useNoticeStore } from '@features/notice/store/notice_store';
 import logger from '@utils/logger';
 
-const BOTTOM_SHEET_HIDDEN_KEY = 'bottomSheetHiddenUntil';
+export const BOTTOM_SHEET_HIDDEN_KEY = 'bottomSheetHiddenUntil';
+
+// 하루 보지 않기 만료(자정 경과) 여부를 가볍게 확인한다.
+export const isBottomSheetDismissalExpired = async (): Promise<boolean> => {
+  try {
+    const hideUntil = await AsyncStorage.getItem(BOTTOM_SHEET_HIDDEN_KEY);
+    if (!hideUntil) {
+      return true;
+    }
+    const hiddenUntil = Number(hideUntil);
+    return !Number.isFinite(hiddenUntil) || Date.now() >= hiddenUntil;
+  } catch (error) {
+    logger.error(`[NOTICE] Failed to read dismissal: ${error}`);
+    return false;
+  }
+};
 
 export const useBottomSheet = () => {
   const {

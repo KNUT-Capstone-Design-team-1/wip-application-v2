@@ -121,6 +121,10 @@ export const pillReminderRepository = {
     return await pillReminderSqliteDataSource.deleteReminder(id);
   },
 
+  async deleteReminders(ids: number[]): Promise<boolean> {
+    return await pillReminderSqliteDataSource.deleteReminders(ids);
+  },
+
   async deleteAllReminders(): Promise<boolean> {
     return await pillReminderSqliteDataSource.deleteAllReminders();
   },

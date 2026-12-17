@@ -1,10 +1,13 @@
 import { styles } from '../../styles/organisms/PillSaveFolderList';
-import React, { useCallback, memo } from 'react';
+import React, { useCallback, useMemo, memo } from 'react';
 import { View } from 'react-native';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, ListRenderItem } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { PillSaveFolderItem } from '@features/pill_save/components/molecules/PillSaveFolderItem';
-import { IPillSaveFolderListProps } from '@features/pill_save/types/pill_save_type';
+import {
+  IPillSaveFolderListProps,
+  ISavedFolderWithMeta,
+} from '@features/pill_save/types/pill_save_type';
 import { useToast } from '@hooks/use_toast';
 
 // 폴더 보관함 화면의 리스트 컴포넌트
@@ -17,9 +20,14 @@ const PillSaveFolderList = ({
 }: IPillSaveFolderListProps) => {
   const router = useRouter();
 
+  const selectedFolderIdSet = useMemo(
+    () => new Set(selectedFolderIds),
+    [selectedFolderIds],
+  );
+
   // 폴더 아이템 클릭 핸들러
   const handlePress = useCallback(
-    (item: any) => {
+    (item: ISavedFolderWithMeta) => {
       if (isEditing) {
         if (item.is_default) {
           return;
@@ -41,7 +49,7 @@ const PillSaveFolderList = ({
 
   // 폴더 아이템 롱 클릭 핸들러
   const handleLongPress = useCallback(
-    (item: any) => {
+    (item: ISavedFolderWithMeta) => {
       if (isEditing) {
         return;
       }
@@ -61,22 +69,22 @@ const PillSaveFolderList = ({
     [isEditing, setIsEditing, toggleFolderSelection, showToast],
   );
 
-  // 폴더 아이템 렌더링 함수
-  const renderFolderItem = useCallback(
-    ({ item }: any) => {
-      const isSelected = selectedFolderIds.includes(item.id);
+  // 폴더 아이템 렌더링 함수 (안정 콜백 참조를 그대로 전달해 memo 유지)
+  const renderFolderItem: ListRenderItem<ISavedFolderWithMeta> = useCallback(
+    ({ item }) => {
+      const isSelected = selectedFolderIdSet.has(item.id);
 
       return (
         <PillSaveFolderItem
           item={item}
           isEditing={isEditing}
           isSelected={isSelected}
-          onPress={() => handlePress(item)}
-          onLongPress={() => handleLongPress(item)}
+          onPress={handlePress}
+          onLongPress={handleLongPress}
         />
       );
     },
-    [isEditing, selectedFolderIds, handlePress, handleLongPress],
+    [isEditing, selectedFolderIdSet, handlePress, handleLongPress],
   );
 
   // 리스트 아이템 사이 구분선(separator) 렌더링

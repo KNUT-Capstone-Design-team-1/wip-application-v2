@@ -40,6 +40,11 @@ export const pillReminderService = {
     return pillReminderQueryService.getReminderById(id);
   },
 
+  // 등록된 복용 알림 총 개수 경량 조회
+  getReminderCount() {
+    return pillReminderQueryService.getReminderCount();
+  },
+
   // 복용 알림에 등록된 알약 ID 목록 조회
   getRemindedItemSeqs(folderId?: number) {
     return pillReminderQueryService.getRemindedItemSeqs(folderId);
@@ -88,6 +93,11 @@ export const pillReminderService = {
   // 복용 알림 단일 삭제
   deleteReminder(id: number) {
     return pillReminderMutationService.deleteReminder(id);
+  },
+
+  // 복용 알림 다중 일괄 삭제
+  deleteReminders(ids: number[]) {
+    return pillReminderMutationService.deleteReminders(ids);
   },
 
   // 모든 복용 알림 전체 삭제

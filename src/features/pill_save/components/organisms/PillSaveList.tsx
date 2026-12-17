@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 import { FlashList, ListRenderItem } from '@shopify/flash-list';
 import { router } from 'expo-router';
@@ -55,7 +55,36 @@ const PillSaveList = ({
     [],
   );
 
-  // 리스트 아이템 렌더링
+  const selectedSeqSet = useMemo(
+    () => new Set(selectedSeqs ?? []),
+    [selectedSeqs],
+  );
+
+  const remindedSeqSet = useMemo(
+    () => new Set(remindedItemSeqs ?? []),
+    [remindedItemSeqs],
+  );
+
+  const handleItemPress = useCallback(
+    (item: IPillSaveData) => {
+      if (isEditing) {
+        onItemSelect?.(item.ITEM_SEQ);
+      } else {
+        handlePressDetail(item.ITEM_SEQ, item.ITEM_IMAGE);
+      }
+    },
+    [isEditing, onItemSelect, handlePressDetail],
+  );
+
+  // 2열 그리드 정렬 보정을 위해 홀수 개수일 때 더미 아이템 추가 (참조 안정화)
+  const formattedData = useMemo(() => {
+    const isOddCount = pillSaveData.length % 2 !== 0;
+    return isOddCount
+      ? [...pillSaveData, { ITEM_SEQ: 'EMPTY_ITEM' } as IPillSaveData]
+      : pillSaveData;
+  }, [pillSaveData]);
+
+  // 리스트 아이템 렌더링 (안정 콜백 참조 전달로 PillSaveContent memo 유지)
   const renderItem: ListRenderItem<IPillSaveData> = useCallback(
     ({ item }) => {
       const isEmptyItem = item.ITEM_SEQ === 'EMPTY_ITEM';
@@ -64,40 +93,32 @@ const PillSaveList = ({
         return <View style={styles.emptyContainer} />;
       }
 
-      const hasReminder = Boolean(remindedItemSeqs?.includes(item.ITEM_SEQ));
+      const hasReminder = remindedSeqSet.has(item.ITEM_SEQ);
 
       return (
         <View style={styles.emptyContainer}>
           <PillSaveContent
             saveData={item}
-            onPressDetail={() => {
-              if (isEditing) {
-                onItemSelect?.(item.ITEM_SEQ);
-              } else {
-                handlePressDetail(item.ITEM_SEQ, item.ITEM_IMAGE);
-              }
-            }}
-            onPressDelete={() => onDataChange?.(item.ITEM_SEQ)}
-            onLongPress={() => onLongPressItem?.(item.ITEM_SEQ)}
+            onPressDetail={handleItemPress}
+            onPressDelete={onDataChange}
+            onLongPress={onLongPressItem}
             isEditing={isEditing}
-            isSelected={selectedSeqs?.includes(item.ITEM_SEQ)}
-            onSelect={() => onItemSelect?.(item.ITEM_SEQ)}
+            isSelected={selectedSeqSet.has(item.ITEM_SEQ)}
+            onSelect={onItemSelect}
             hasReminder={hasReminder}
-            onPressReminder={() =>
-              onPressReminder?.(item.ITEM_SEQ, item.ITEM_NAME)
-            }
+            onPressReminder={onPressReminder}
           />
         </View>
       );
     },
     [
-      handlePressDetail,
+      handleItemPress,
       onDataChange,
       isEditing,
-      selectedSeqs,
+      selectedSeqSet,
       onItemSelect,
       onLongPressItem,
-      remindedItemSeqs,
+      remindedSeqSet,
       onPressReminder,
     ],
   );
@@ -107,12 +128,6 @@ const PillSaveList = ({
   if (hasNoData) {
     return <EmptyBox />;
   }
-
-  // 2열 그리드 정렬 보정을 위해 홀수 개수일 때 더미 아이템 추가
-  const isOddCount = pillSaveData.length % 2 !== 0;
-  const formattedData = isOddCount
-    ? [...pillSaveData, { ITEM_SEQ: 'EMPTY_ITEM' } as IPillSaveData]
-    : pillSaveData;
 
   return (
     <FlashList

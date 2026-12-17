@@ -28,6 +28,11 @@ export const pillReminderMutationService = {
     return pillReminderDeleteService.deleteReminder(id);
   },
 
+  // 복용 알림 다중 일괄 삭제
+  deleteReminders(ids: number[]): Promise<boolean> {
+    return pillReminderDeleteService.deleteReminders(ids);
+  },
+
   // 모든 복용 알림 전체 삭제 (해제)
   deleteAllReminders(): Promise<boolean> {
     return pillReminderDeleteService.deleteAllReminders();

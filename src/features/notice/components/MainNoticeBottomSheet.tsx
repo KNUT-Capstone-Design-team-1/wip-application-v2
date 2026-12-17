@@ -1,6 +1,9 @@
 import React, { useEffect } from 'react';
 import BottomSheet from './BottomSheet';
-import { useBottomSheet } from '../hooks/use_bottom_sheet';
+import {
+  isBottomSheetDismissalExpired,
+  useBottomSheet,
+} from '../hooks/use_bottom_sheet';
 import { usePathname } from 'expo-router';
 import { AppState } from 'react-native';
 import { useNotices } from '../hooks/use_notice';
@@ -30,22 +33,41 @@ const MainNoticeBottomSheet = () => {
     checkShouldShow();
   }, [mainBottomSheetData, checkShouldShow]);
 
-  // 뒤로가기 종료 후 재실행 시 공지사항 데이터 갱신
+  // 뒤로가기 종료 후 재실행 또는 하루 보지 않기 만료 시에만 공지사항 데이터 갱신
   useEffect(() => {
+    let isMounted = true;
+
     const subscription = AppState.addEventListener('change', (nextAppState) => {
-      if (nextAppState === 'active') {
-        const { isExited, setIsExited } = useAppStateStore.getState();
-        const { isNeverShowAgain } = useNoticeStore.getState();
-
-        if (isExited || isNeverShowAgain) {
-          useNoticeStore.setState({ hasDismissedBottomSheet: false });
-          getNoticeBottomSheet();
-
-          setIsExited(false);
-        }
+      if (nextAppState !== 'active') {
+        return;
       }
+
+      const { isExited, setIsExited } = useAppStateStore.getState();
+      const { isNeverShowAgain } = useNoticeStore.getState();
+
+      if (isExited) {
+        useNoticeStore.setState({ hasDismissedBottomSheet: false });
+        void getNoticeBottomSheet();
+        setIsExited(false);
+        return;
+      }
+
+      if (!isNeverShowAgain) {
+        return;
+      }
+
+      // 숨김 기간이 아직 남아있으면 불필요한 공지 캐시 파싱·원격 API 호출을 건너뛴다.
+      void (async () => {
+        const isExpired = await isBottomSheetDismissalExpired();
+        if (!isMounted || !isExpired) {
+          return;
+        }
+        useNoticeStore.setState({ hasDismissedBottomSheet: false });
+        void getNoticeBottomSheet();
+      })();
     });
     return () => {
+      isMounted = false;
       subscription.remove();
     };
   }, [getNoticeBottomSheet]);
