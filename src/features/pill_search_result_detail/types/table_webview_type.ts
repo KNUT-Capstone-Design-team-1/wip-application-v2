@@ -20,9 +20,25 @@ export interface TableTextMatches {
 }
 
 export type TableWebViewMessage =
-  | { type: 'textNodes'; documentId: string; nodes: TableTextNode[] }
-  | { type: 'matches'; documentId: string; matches: TableKeywordMatch[] }
-  | { type: 'height'; documentId: string; height: number }
+  | { type: 'ready'; documentId: string }
+  | {
+      type: 'textNodes';
+      documentId: string;
+      searchVersion: number;
+      nodes: TableTextNode[];
+    }
+  | {
+      type: 'matches';
+      documentId: string;
+      searchVersion: number;
+      matches: TableKeywordMatch[];
+    }
+  | {
+      type: 'height';
+      documentId: string;
+      searchVersion: number;
+      height: number;
+    }
   | { type: 'invalid' };
 
 export type TableLoadResult = 'ready' | 'timeout' | 'error' | 'cancelled';

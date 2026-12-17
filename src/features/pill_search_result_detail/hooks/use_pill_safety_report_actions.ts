@@ -33,8 +33,9 @@ export const usePillSafetyReportActions = (
             try {
               await Linking.openURL(url);
             } catch (e) {
+              // mailto URL에는 의약품명과 이메일 본문이 포함되므로 오류 정보만 기록
               logger.error(
-                `Failed to open email client for reporting. URL: ${url}. ${(e as Error).stack || e}`,
+                `Failed to open email client for reporting. ${(e as Error).stack || e}`,
               );
 
               Alert.alert(

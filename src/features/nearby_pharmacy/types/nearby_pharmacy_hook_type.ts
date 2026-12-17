@@ -26,6 +26,12 @@ export interface IUsePharmacyLocationReturn {
   // 지정 좌표로 카메라 이동
   centerMapOn: (coords: ICoordinate) => void;
 
+  // 코드에 의한 카메라 이동 시작 표시 (SE-12 사용자 팬 오인 방지)
+  markProgrammaticMove: (durationMs?: number) => void;
+
+  // 코드에 의한 카메라 이동 플래그 소비
+  consumeProgrammaticMove: () => boolean;
+
   // 위치 기반 서비스 초기화 파이프라인
   initializeLocation: () => Promise<void>;
 }

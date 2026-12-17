@@ -35,7 +35,7 @@ export const executeStreamingPhase = async (
       isUpdating: true,
     });
 
-    let first: ICachedPageData;
+    let first: ICachedPageData | undefined;
     if (nextTableFirstPage) {
       const result = await nextTableFirstPage;
       nextTableFirstPage = undefined;
@@ -46,6 +46,8 @@ export const executeStreamingPhase = async (
     }
     if (isCancelled()) return;
     const totalPages = first.totalPage || 1;
+    // 전체 삽입 완료 시점까지 1페이지 5,000행 배열이 GC되지 않고 묶이지 않도록 total만 미리 추출한다.
+    const expectedTotal = first.total;
     callbacks.setTotalPages(totalPages);
     const pending = new Map<number, Promise<PageResult>>();
     let nextPage = 2;
@@ -107,8 +109,12 @@ export const executeStreamingPhase = async (
       for (let page = 1; page <= totalPages; page++) {
         if (isCancelled()) return;
         const waitStartedAt = Date.now();
-        let data = first;
-        if (page > 1) {
+        let data: ICachedPageData;
+        if (page === 1) {
+          data = first!;
+          // 1페이지 참조를 즉시 해제해 삽입 완료 후 5,000행 메모리가 바로 GC되도록 한다.
+          first = undefined;
+        } else {
           const result = await pending.get(page)!;
           pending.delete(page);
           if ('error' in result) throw result.error;
@@ -143,7 +149,7 @@ export const executeStreamingPhase = async (
       const indexStartedAt = Date.now();
       await databaseUpdateRepository.initTableIndexes(table);
       const indexMs = Date.now() - indexStartedAt;
-      await databaseUpdateService.verifyInsertedRowCount(table, first.total);
+      await databaseUpdateService.verifyInsertedRowCount(table, expectedTotal);
       if (isCancelled()) return;
       const versionResult = await databaseUpdateService.updateDatabaseVersion(
         table,

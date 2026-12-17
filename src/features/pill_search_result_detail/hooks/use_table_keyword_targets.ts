@@ -14,6 +14,7 @@ import { hasTableKeywords } from '../utils/table_webview_html';
 export const useTableKeywordTargets = (
   html: string,
   documentId: string,
+  searchKey: string,
   targetId?: string,
 ) => {
   const {
@@ -21,14 +22,14 @@ export const useTableKeywordTargets = (
   } = useKeywordNavigationContext();
   const wrapper = useRef<ViewInstance>(null);
   const webView = useRef<WebView<Record<string, unknown>>>(null);
-  // 문서 세대(documentId)별로 검색 결과를 격리 저장해 이전 세대 콜백의 오염을 막는다.
-  const matchesByDocument = useRef(new Map<string, TableKeywordMatch[]>());
-  // source가 바뀌면 대기 상태도 새 세대의 객체로 분리한다.
+  // 최신 검색 1세대 결과만 단일 참조로 덮어써 검색 반복 시 메모리 증가(O(1))를 방지한다.
+  const matchesRef = useRef<TableKeywordMatch[]>([]);
+  // 문서 또는 검색어가 바뀌면 대기 상태도 새 세대의 객체로 분리한다.
   const readiness = useMemo(
     () => createTableLoadState(),
-    // 문서 세대가 바뀔 때만 준비 상태를 초기화한다.
+    // 문서·검색어 세대가 바뀔 때만 준비 상태를 초기화한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [documentId],
+    [documentId, searchKey],
   );
 
   // 현재 표의 검색 결과 측정.
@@ -45,8 +46,7 @@ export const useTableKeywordTargets = (
         }
 
         nativeWrapper.measureInWindow((_x, y) => {
-          const currentMatches =
-            matchesByDocument.current.get(documentId) ?? [];
+          const currentMatches = matchesRef.current;
           const targets = currentMatches
             .filter((match) =>
               match.keywords.some((keyword) =>
@@ -68,7 +68,7 @@ export const useTableKeywordTargets = (
           resolve(targets);
         });
       }),
-    [targetId, documentId],
+    [targetId],
   );
 
   useEffect(() => {
@@ -101,20 +101,20 @@ export const useTableKeywordTargets = (
   }, [html, targetId, register, readiness, measureTargets]);
 
   useEffect(() => {
-    const store = matchesByDocument.current;
-
     return () => {
-      store.delete(documentId);
       readiness.cancel();
     };
-  }, [documentId, readiness]);
+  }, [readiness]);
 
-  const updateMatches = useCallback(
-    (items: TableKeywordMatch[]) => {
-      matchesByDocument.current.set(documentId, items);
-    },
-    [documentId],
-  );
+  useEffect(() => {
+    return () => {
+      matchesRef.current = [];
+    };
+  }, [documentId]);
+
+  const updateMatches = useCallback((items: TableKeywordMatch[]) => {
+    matchesRef.current = items;
+  }, []);
 
   return {
     wrapper,

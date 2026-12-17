@@ -2,6 +2,8 @@ import { COLOR, COLOR_BG, COLOR_TEXT } from '@constants/color';
 import { StyleSheet } from 'react-native';
 import { px, fontPx } from '@utils/responsive';
 
+export const PROGRESS_BAR_WIDTH = px(250);
+
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -55,13 +57,14 @@ export const styles = StyleSheet.create({
     lineHeight: fontPx(24),
   },
   progressBarContainer: {
-    width: px(250),
+    width: PROGRESS_BAR_WIDTH,
     height: px(10),
     backgroundColor: COLOR['tertiary'],
     borderRadius: px(5),
     overflow: 'hidden',
   },
   progressBar: {
+    width: PROGRESS_BAR_WIDTH,
     height: '100%',
     backgroundColor: COLOR['white'],
     borderRadius: px(5),

@@ -1,5 +1,6 @@
 {
   "apiList": [
+    "training-data-collector",
     "_get-pill-image-feature-extraction",
     "_get-pill-detail",
     "_get-notices",

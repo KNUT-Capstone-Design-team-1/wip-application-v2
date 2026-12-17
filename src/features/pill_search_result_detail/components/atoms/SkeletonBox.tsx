@@ -1,5 +1,5 @@
+import { memo } from 'react';
 import { Animated } from 'react-native';
-import { useSkeletonAnimation } from '../../hooks/use_skeleton_animation';
 import { getSkeletonBoxStyle } from '../../styles/atoms/SkeletonBox';
 import type { SkeletonBoxProps } from '../../types/pill_detail_component_type';
 
@@ -8,9 +8,8 @@ const SkeletonBox = ({
   height,
   borderRadius,
   style,
+  opacity,
 }: SkeletonBoxProps) => {
-  const opacity = useSkeletonAnimation();
-
   return (
     <Animated.View
       style={[
@@ -21,4 +20,4 @@ const SkeletonBox = ({
   );
 };
 
-export default SkeletonBox;
+export default memo(SkeletonBox);

@@ -2,7 +2,7 @@ module.exports = {
   preset: '@react-native/jest-preset', // 또는 jest-expo.
   testEnvironment: 'node',
   transform: {
-    '^.+\\.(js|ts|tsx)$': 'babel-jest',
+    '^.+\\.(js|ts|tsx)$': ['babel-jest', { caller: { preserveEnvVars: true } }],
   },
   moduleFileExtensions: ['ts', 'tsx', 'js'],
   transformIgnorePatterns: [

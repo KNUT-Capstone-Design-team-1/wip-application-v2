@@ -3,12 +3,9 @@ import { useSearchResultListStore } from '../store/search_result_list_store';
 import { useSearchIdStore } from '@features/pill_identification_search/store/search_id_store';
 
 export const useSyncSearchIdStore = () => {
-  const { searchParam } = useSearchResultListStore();
-
   const syncToSearchIdStore = useCallback(() => {
-    if (!searchParam) {
-      return;
-    }
+    const { searchParam } = useSearchResultListStore.getState();
+    if (!searchParam) return;
 
     const store = useSearchIdStore.getState();
 
@@ -75,7 +72,7 @@ export const useSyncSearchIdStore = () => {
     if (searchParam.MARK_CODE_BACK) {
       store.setMarkCodeBack(searchParam.MARK_CODE_BACK);
     }
-  }, [searchParam]);
+  }, []);
 
   return { syncToSearchIdStore };
 };

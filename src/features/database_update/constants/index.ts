@@ -10,7 +10,8 @@ export const DOWNLOAD_CONFIG = {
   MAX_RETRY_COUNT: 3,
   RETRY_DELAY_MS: 300,
   DOWNLOAD_TIMEOUT_MS: 30000,
-  MAX_CONCURRENT_DOWNLOADS: 4,
+  // 동시 버퍼를 2페이지로 제한해 Hermes 힙 상주 행 수와 GC 스파이크를 절반으로 축소한다.
+  MAX_CONCURRENT_DOWNLOADS: 2,
   PAGE_LIMIT: 5000,
 } as const;
 

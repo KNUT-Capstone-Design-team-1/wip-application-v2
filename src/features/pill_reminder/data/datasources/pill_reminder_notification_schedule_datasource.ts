@@ -20,27 +20,35 @@ const scheduleRequest = async (
   reminderId: number,
 ): Promise<string> => {
   const identifier = await Notifications.scheduleNotificationAsync(request);
-  let nextTriggerDate: number | null = null;
 
-  try {
-    nextTriggerDate = await Notifications.getNextTriggerDateAsync(
-      request.trigger,
-    );
-  } catch (error) {
-    logger.warn(
-      `[NOTIFICATION] Failed to verify next trigger reminderId=${reminderId} error=${describeScheduleError(error)}`,
+  // 프로덕션에서는 디버그 로그 전용 getNextTriggerDateAsync IPC를 호출하지 않는다.
+  if (__DEV__) {
+    let nextTriggerDate: number | null = null;
+
+    try {
+      nextTriggerDate = await Notifications.getNextTriggerDateAsync(
+        request.trigger,
+      );
+    } catch (error) {
+      logger.warn(
+        `[NOTIFICATION] Failed to verify next trigger reminderId=${reminderId} error=${describeScheduleError(error)}`,
+      );
+    }
+
+    logger.info(
+      `[NOTIFICATION] reminderId=${reminderId} notificationId=${identifier} trigger=${JSON.stringify(request.trigger)} nextTriggerDate=${nextTriggerDate ?? 'none'} scheduled=true`,
     );
   }
-
-  logger.info(
-    `[NOTIFICATION] reminderId=${reminderId} notificationId=${identifier} trigger=${JSON.stringify(request.trigger)} nextTriggerDate=${nextTriggerDate ?? 'none'} scheduled=true`,
-  );
 
   return identifier;
 };
 
-// OS에 등록된 예약 알림 목록 로깅
+// OS에 등록된 예약 알림 목록 로깅 (개발 환경 전용, 약물명·메모 등 민감정보 제외)
 const logScheduledNotifications = async (): Promise<void> => {
+  if (!__DEV__) {
+    return;
+  }
+
   const scheduledNotifications =
     await Notifications.getAllScheduledNotificationsAsync();
 
@@ -48,10 +56,9 @@ const logScheduledNotifications = async (): Promise<void> => {
     (notification: ScheduledNotificationSummarySource) => {
       const trigger = notification.trigger;
 
+      // title/body에는 복용 의약품명과 개인 메모(민감정보)가 포함되므로 로그에서 제외
       return {
         id: notification.identifier,
-        title: notification.content.title,
-        body: notification.content.body,
         triggerType: trigger?.type,
         weekday: trigger?.weekday,
         hour: trigger?.hour,
@@ -86,9 +93,10 @@ export const pillReminderNotificationScheduleDataSource = {
     try {
       return await scheduleRequest(request, params.data.reminderId);
     } catch (e) {
+      // request.content(title/body)에는 복용 의약품명과 개인 메모가 포함되므로 trigger만 기록
       logger.error(
-        `[NOTIFICATION-DATASOURCE] Failed to schedule reminderId=${params.data?.reminderId ?? 'n/a'} error=${describeScheduleError(e)} request=${JSON.stringify(
-          request,
+        `[NOTIFICATION-DATASOURCE] Failed to schedule reminderId=${params.data?.reminderId ?? 'n/a'} error=${describeScheduleError(e)} trigger=${JSON.stringify(
+          request.trigger,
         )}`,
       );
       throw e;
@@ -104,9 +112,10 @@ export const pillReminderNotificationScheduleDataSource = {
     try {
       return await scheduleRequest(request, params.data.reminderId);
     } catch (e) {
+      // request.content(title/body)에는 복용 의약품명과 개인 메모가 포함되므로 trigger만 기록
       logger.error(
-        `[NOTIFICATION-DATASOURCE] Failed to schedule snooze reminderId=${params.data?.reminderId ?? 'n/a'} error=${describeScheduleError(e)} request=${JSON.stringify(
-          request,
+        `[NOTIFICATION-DATASOURCE] Failed to schedule snooze reminderId=${params.data?.reminderId ?? 'n/a'} error=${describeScheduleError(e)} trigger=${JSON.stringify(
+          request.trigger,
         )}`,
       );
       throw e;

@@ -40,6 +40,11 @@ export const pillSaveRepository = {
     return await pillSaveSqliteDataSource.deleteFolder(folderId);
   },
 
+  // 다중 폴더 일괄 삭제
+  async deleteFolders(folderIds: number[]): Promise<boolean> {
+    return await pillSaveSqliteDataSource.deleteFolders(folderIds);
+  },
+
   // 다중 알약 삭제
   async deleteMultiplePills(
     itemSeqs: string[],

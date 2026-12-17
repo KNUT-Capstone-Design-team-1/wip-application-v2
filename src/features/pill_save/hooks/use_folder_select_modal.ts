@@ -28,7 +28,10 @@ const fetchOrderedFolders = async (
   mode: 'save' | 'move' | 'copy',
   sourceId?: number,
 ): Promise<ISavedFolderWithMeta[]> => {
-  let data = await pillSaveService.getFolders();
+  // 모달 리스트는 폴더명·개수만 표시하므로 프리뷰 이미지 JOIN을 생략한다.
+  let data = await pillSaveService.getFolders('name_asc', {
+    includePreviews: false,
+  });
 
   const isMoveOrCopyMode = mode === 'move' || mode === 'copy';
   if (isMoveOrCopyMode && sourceId !== undefined) {

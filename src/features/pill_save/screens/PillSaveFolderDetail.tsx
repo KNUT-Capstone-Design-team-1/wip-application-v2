@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { View, Pressable } from 'react-native';
 import { styles } from '@features/pill_save/styles/PillSave';
 import PillSaveList from '@features/pill_save/components/organisms/PillSaveList';
@@ -18,7 +18,7 @@ const PillSaveFolderDetail = () => {
   const rawId = Array.isArray(id) ? id[0] : id;
   const folderId = rawId ? parseInt(rawId, 10) : NaN;
 
-  const { remindedItemSeqs, fetchRemindedItemSeqs } = usePillReminderStore();
+  const remindedItemSeqs = usePillReminderStore((s) => s.remindedItemSeqs);
   const [selectedPillForReminder, setSelectedPillForReminder] = useState<{
     seq: string;
     name: string;
@@ -26,8 +26,8 @@ const PillSaveFolderDetail = () => {
 
   useFocusEffect(
     useCallback(() => {
-      fetchRemindedItemSeqs(folderId);
-    }, [fetchRemindedItemSeqs, folderId]),
+      usePillReminderStore.getState().fetchRemindedItemSeqs(folderId);
+    }, [folderId]),
   );
 
   const {
@@ -49,9 +49,41 @@ const PillSaveFolderDetail = () => {
     handleBackgroundPress,
   } = usePillSaveFolderDetail(folderId);
 
-  const handlePressReminder = (itemSeq: string, itemName: string) => {
-    setSelectedPillForReminder({ seq: itemSeq, name: itemName });
-  };
+  const handlePressReminder = useCallback(
+    (itemSeq: string, itemName: string) => {
+      setSelectedPillForReminder({ seq: itemSeq, name: itemName });
+    },
+    [],
+  );
+
+  const handleLongPressItem = useCallback(
+    (seq: string) => {
+      if (!isEditing) {
+        toggleEdit();
+        handleItemSelect(seq);
+      }
+    },
+    [isEditing, toggleEdit, handleItemSelect],
+  );
+
+  // 선택된 알약 목록 매핑을 Map 기반으로 O(N+M) 메모이제이션
+  const pillBySeqMap = useMemo(
+    () => new Map(pillSaveData.map((p) => [p.ITEM_SEQ, p])),
+    [pillSaveData],
+  );
+
+  const selectedModalItems = useMemo(
+    () =>
+      selectedSeqs.map((seq) => ({
+        seq,
+        name: pillBySeqMap.get(seq)?.ITEM_NAME || '',
+      })),
+    [selectedSeqs, pillBySeqMap],
+  );
+
+  const handleCloseModal = useCallback(() => {
+    setIsModalVisible(false);
+  }, [setIsModalVisible]);
 
   // 로딩 중일 때 조기 반환
   if (loading) {
@@ -74,12 +106,7 @@ const PillSaveFolderDetail = () => {
           isEditing={isEditing}
           selectedSeqs={selectedSeqs}
           onItemSelect={handleItemSelect}
-          onLongPressItem={(seq) => {
-            if (!isEditing) {
-              toggleEdit();
-              handleItemSelect(seq);
-            }
-          }}
+          onLongPressItem={handleLongPressItem}
           remindedItemSeqs={remindedItemSeqs}
           onPressReminder={handlePressReminder}
         />
@@ -87,13 +114,10 @@ const PillSaveFolderDetail = () => {
         {isModalVisible && (
           <FolderSelectModal
             isVisible={isModalVisible}
-            onClose={() => setIsModalVisible(false)}
+            onClose={handleCloseModal}
             mode={modalMode}
             sourceId={folderId}
-            items={selectedSeqs.map((seq) => {
-              const found = pillSaveData.find((p) => p.ITEM_SEQ === seq);
-              return { seq, name: found?.ITEM_NAME || '' };
-            })}
+            items={selectedModalItems}
             initialSelectedIds={[]}
             onSaveComplete={handleSaveComplete}
           />

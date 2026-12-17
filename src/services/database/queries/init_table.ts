@@ -7,6 +7,7 @@ import { runDatabaseTransaction } from '@services/database/transaction';
 import { initPillSearchIndexes } from './pill_search_indexes';
 import { initResourceQueryIndexes } from './resource_query_indexes';
 import { invalidateClassificationCatalog } from './classification_catalog';
+import { invalidateMarkImagesCache } from './mark_images';
 import { getDatabase } from '../sqlite';
 import { ITableColumnSchema, TDataTable, TResourceDataSchemas } from '../types';
 import {
@@ -38,6 +39,7 @@ export const dropTable = async (table: TDataTable) => {
 
   await db.execAsync(`DROP TABLE IF EXISTS ${table}`);
   invalidateClassificationCatalog(table);
+  invalidateMarkImagesCache(table);
 };
 
 // 테이블 CREATE
@@ -199,6 +201,7 @@ export const insertData = async (
       await insertJsonData(db, table, columns, data);
     } finally {
       invalidateClassificationCatalog(table);
+      invalidateMarkImagesCache(table);
     }
     return;
   }
@@ -236,6 +239,7 @@ export const insertData = async (
     });
   } finally {
     invalidateClassificationCatalog(table);
+    invalidateMarkImagesCache(table);
   }
 };
 

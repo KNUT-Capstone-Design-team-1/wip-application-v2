@@ -13,17 +13,6 @@ import { Keyboard } from 'react-native';
 export const useUnifiedSearch = () => {
   const { showToast } = useToast();
 
-  const {
-    resetSearchResults,
-    setSearchResultData,
-    setIsLoading,
-    setSearchParam,
-    setTotalDataCount,
-    setNextCursor,
-    setHasMore,
-  } = useSearchResultListStore();
-  const { addRecentKeyword } = useRecentKeywordStore();
-
   const router = useRouter();
   const pathname = usePathname();
 
@@ -40,6 +29,17 @@ export const useUnifiedSearch = () => {
 
   const search = useCallback(
     async (keyword: string) => {
+      const {
+        resetSearchResults,
+        setSearchResultData,
+        setIsLoading,
+        setSearchParam,
+        setTotalDataCount,
+        setNextCursor,
+        setHasMore,
+      } = useSearchResultListStore.getState();
+      const { addRecentKeyword } = useRecentKeywordStore.getState();
+
       const trimmedKeyword = keyword.trim();
 
       if (!trimmedKeyword) {
@@ -103,19 +103,7 @@ export const useUnifiedSearch = () => {
         setHide();
       }
     },
-    [
-      handleNavigation,
-      setIsLoading,
-      setSearchParam,
-      setSearchResultData,
-      resetSearchResults,
-      setTotalDataCount,
-      setNextCursor,
-      setHasMore,
-      showToast,
-      addRecentKeyword,
-      pathname,
-    ],
+    [handleNavigation, showToast, pathname],
   );
 
   return { search };

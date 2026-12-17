@@ -13,13 +13,12 @@ import { usePillSaveFolders } from '@features/pill_save/hooks/use_pill_save_fold
 import { pillSaveGuide } from '@features/pill_save/guide';
 
 const PillSave = () => {
-  const { fetchRemindedItemSeqs } = usePillReminderStore();
   const replay = pillSaveGuide.useReplay();
 
   useFocusEffect(
     useCallback(() => {
-      fetchRemindedItemSeqs();
-    }, [fetchRemindedItemSeqs]),
+      usePillReminderStore.getState().fetchRemindedItemSeqs();
+    }, []),
   );
 
   const {

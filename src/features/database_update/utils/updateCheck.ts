@@ -9,10 +9,19 @@ export const getRequiredDatabaseUpdates =
       '[UPDATE-CHECK] Starting database version check for all tables...',
     );
 
+    // 서버 버전과 전체 로컬 config를 각각 1회씩 병렬 조회해 9회 순차 SQLite 쿼리를 제거한다.
+    const [, localConfigMap] = await Promise.all([
+      databaseUpdateService.getServerDatabaseVersion(),
+      databaseUpdateService.getAllLocalConfigMap(),
+    ]);
+
     const updatesNeeded: IUpdateNeeded[] = [];
 
     for (const table of ALL_DATA_TABLES) {
-      const result = await databaseUpdateService.checkRequireTableUpdate(table);
+      const result = await databaseUpdateService.checkRequireTableUpdate(
+        table,
+        localConfigMap,
+      );
 
       if (result.code === 'REQUIRE-UPDATE') {
         updatesNeeded.push({

@@ -9,12 +9,23 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Character from '@assets/images/character.png';
-import { styles } from '../styles/DatabaseUpdateView.styles';
+import {
+  PROGRESS_BAR_WIDTH,
+  styles,
+} from '../styles/DatabaseUpdateView.styles';
 import { IUpdateProgress } from '../types';
 import { BaseText } from '@components/common/BaseText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { px } from '@utils/responsive';
 
 const ANI_DURATION = 500;
+const PROGRESS_ANI_DURATION = 150;
+const INITIAL_SLIDE_OFFSET = px(48);
+
+const clampProgress = (value: number): number => {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+};
 
 // 데이터베이스 업데이트 진행 화면
 const DatabaseUpdateView: React.FC<IUpdateProgress> = ({
@@ -23,19 +34,43 @@ const DatabaseUpdateView: React.FC<IUpdateProgress> = ({
   isUpdating = false,
 }) => {
   const insets = useSafeAreaInsets();
+  const clampedProgress = clampProgress(progress);
 
-  const flexValue = useSharedValue(isUpdating ? 1.7 : 1);
+  // 매 프레임 flex 레이아웃 재계산(Yoga 스래싱)을 피하고 GPU transform(translateY)만 애니메이션한다.
+  const slideOffset = useSharedValue(isUpdating ? INITIAL_SLIDE_OFFSET : 0);
+  const progressValue = useSharedValue(clampedProgress);
 
   useEffect(() => {
-    flexValue.value = withTiming(isUpdating ? 1.7 : 1, {
-      duration: ANI_DURATION,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [flexValue, isUpdating]);
+    if (isUpdating) {
+      slideOffset.value = INITIAL_SLIDE_OFFSET;
+      slideOffset.value = withTiming(0, {
+        duration: ANI_DURATION,
+        easing: Easing.out(Easing.cubic),
+      });
+    } else {
+      slideOffset.value = 0;
+    }
+  }, [isUpdating, slideOffset]);
 
-  const animatedStyle = useAnimatedStyle(() => {
+  useEffect(() => {
+    progressValue.value = withTiming(clampedProgress, {
+      duration: PROGRESS_ANI_DURATION,
+      easing: Easing.out(Easing.quad),
+    });
+  }, [clampedProgress, progressValue]);
+
+  const panelAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: slideOffset.value }],
+  }));
+
+  // width% 대신 좌측 기준 scaleX 변환으로 매 진행률 갱신 시 Yoga 레이아웃 재계산을 제거한다.
+  const progressBarAnimatedStyle = useAnimatedStyle(() => {
+    const scale = progressValue.value;
     return {
-      flex: flexValue.value,
+      transform: [
+        { translateX: -((1 - scale) * PROGRESS_BAR_WIDTH) / 2 },
+        { scaleX: scale },
+      ],
     };
   });
 
@@ -61,7 +96,13 @@ const DatabaseUpdateView: React.FC<IUpdateProgress> = ({
           </BaseText>
         </View>
       </View>
-      <Animated.View style={[styles.downContainer, animatedStyle]}>
+      <Animated.View
+        style={[
+          styles.downContainer,
+          { flex: isUpdating ? 1.7 : 1 },
+          panelAnimatedStyle,
+        ]}
+      >
         <BaseText
           fontFamily="Jalnan2"
           weight="regular"
@@ -93,15 +134,15 @@ const DatabaseUpdateView: React.FC<IUpdateProgress> = ({
 
               {/* 프로그레스 바 */}
               <View style={styles.progressBarContainer}>
-                <View
-                  style={[styles.progressBar, { width: `${progress * 100}%` }]}
+                <Animated.View
+                  style={[styles.progressBar, progressBarAnimatedStyle]}
                 />
               </View>
 
               {/* 퍼센트 정보 */}
               <View style={styles.detailsContainer}>
                 <BaseText weight={'bold'} size={16} style={styles.percentText}>
-                  {(progress * 100).toFixed(1)}%
+                  {(clampedProgress * 100).toFixed(1)}%
                 </BaseText>
               </View>
             </Animated.View>

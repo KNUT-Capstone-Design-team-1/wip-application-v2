@@ -67,11 +67,14 @@ export function useGuideMeasure(
   useEffect(() => {
     if (!step || step.standalone) return;
 
+    let cancelled = false;
     let tries = 0;
     let scrolled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const measure = () => {
+      if (cancelled) return;
+
       const node = getTargetRef(step.id)?.current;
       const overlayNode = overlayRef.current;
 
@@ -83,7 +86,11 @@ export function useGuideMeasure(
       }
 
       overlayNode.measureInWindow((ox, oy) => {
+        if (cancelled) return;
+
         node.measureInWindow((x, y, w, h) => {
+          if (cancelled) return;
+
           if (w === 0 && h === 0 && tries++ < MEASURE_MAX_RETRIES) {
             timer = setTimeout(measure, MEASURE_RETRY_INTERVAL_MS);
             return;
@@ -117,6 +124,7 @@ export function useGuideMeasure(
     const unsubscribe = subscribeTargetLayoutChange(step.id, measure);
 
     return () => {
+      cancelled = true;
       unsubscribe();
       if (timer) clearTimeout(timer);
     };

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Platform } from 'react-native';
+import React, { memo, useCallback, useState } from 'react';
+import { View, Platform, StyleProp, ViewStyle } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { AD_UNITS } from '../constants/ad_units';
 import logger from '@utils/logger';
@@ -8,15 +8,26 @@ import { styles } from '../styles/components/GlobalBannerAd';
 
 interface IGlobalBannerAdProps {
   size?: BannerAdSize | string;
-  style?: object;
+  style?: StyleProp<ViewStyle>;
 }
 
-export const GlobalBannerAd = ({
+const BANNER_REQUEST_OPTIONS = {
+  // 테스트 환경에서는 키워드 사용 불가
+  keywords: ADS_KEYWORDS,
+  requestNonPersonalizedAdsOnly: true, // 필요 시 GDPR/CCPA 대응
+};
+
+const GlobalBannerAdComponent = ({
   size = BannerAdSize.ANCHORED_ADAPTIVE_BANNER,
   style,
 }: IGlobalBannerAdProps) => {
   const [isError, setIsError] = useState(false);
   const adUnitId = AD_UNITS.BANNER;
+
+  const handleAdFailedToLoad = useCallback((error: Error) => {
+    logger.error(`BannerAd Failed to load: ${error}`);
+    setIsError(true);
+  }, []);
 
   // Web이거나 에러 발생, 혹은 ID가 없을 시 렌더링하지 않음
   if (Platform.OS === 'web' || isError || !adUnitId) return null;
@@ -26,16 +37,12 @@ export const GlobalBannerAd = ({
       <BannerAd
         unitId={adUnitId}
         size={size}
-        requestOptions={{
-          // 테스트 환경에서는 키워드 사용 불가
-          keywords: ADS_KEYWORDS,
-          requestNonPersonalizedAdsOnly: true, // 필요 시 GDPR/CCPA 대응
-        }}
-        onAdFailedToLoad={(error) => {
-          logger.error(`BannerAd Failed to load: ${error}`);
-          setIsError(true);
-        }}
+        requestOptions={BANNER_REQUEST_OPTIONS}
+        onAdFailedToLoad={handleAdFailedToLoad}
       />
     </View>
   );
 };
+
+export const GlobalBannerAd = memo(GlobalBannerAdComponent);
+GlobalBannerAd.displayName = 'GlobalBannerAd';

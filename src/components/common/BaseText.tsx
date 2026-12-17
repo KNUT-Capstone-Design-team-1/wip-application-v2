@@ -1,5 +1,5 @@
 import { fontPx } from '@utils/responsive';
-import { forwardRef } from 'react';
+import { forwardRef, memo } from 'react';
 import { Text } from 'react-native';
 import type { TextProps, TextStyle, TextInstance } from 'react-native';
 type TBaseTextWeight = 'regular' | 'medium' | 'semiBold' | 'bold';
@@ -21,21 +21,38 @@ const WEIGHT_MAP: Record<TBaseTextWeight, TextStyle['fontWeight']> = {
   bold: '700',
 };
 
+// scaleRatio가 고정 상수이므로 (폰트·두께·크기) 조합별 기본 스타일 객체를 재사용해 매 렌더 할당 제거
+const baseTextStyleCache = new Map<string, TextStyle>();
+
+export const getBaseTextStyle = (
+  fontFamily: string,
+  weight: TBaseTextWeight,
+  size: number,
+  factor: number,
+  minSize?: number,
+  maxSize?: number,
+): TextStyle => {
+  const cacheKey = `${fontFamily}|${weight}|${size}|${factor}|${minSize ?? ''}|${maxSize ?? ''}`;
+  let cached = baseTextStyleCache.get(cacheKey);
+  if (!cached) {
+    cached = {
+      fontFamily,
+      fontWeight: WEIGHT_MAP[weight],
+      fontSize: fontPx(size, factor, minSize, maxSize),
+      includeFontPadding: false,
+      textAlignVertical: 'center',
+    };
+    baseTextStyleCache.set(cacheKey, cached);
+  }
+  return cached;
+};
+
 /**
  * 가장 기본적인 텍스트 컴포넌트
  * - NativeAsset 등 상위 HOC의 ref 주입 지원을 위해 forwardRef 적용
- * @param fontFamily - 폰트 패밀리 (기본값: 'Pretendard')
- * @param weight - 폰트 두께 (기본값: 'medium')
- * @param size - 폰트 크기 (기본값: px(12))
- * @param minSize - 최소 폰트 크기 (기본값: undefined)
- * @param maxSize - 최대 폰트 크기 (기본값: undefined)
- * @param factor - 폰트 크기 스케일 비율 (기본값: 1)
- * @param style - 스타일 (기본값: undefined)
- * @param children - 텍스트 내용 (기본값: undefined)
- * @param props - Text 컴포넌트의 props
- * @returns
+ * - React.memo + 기본 스타일 캐싱으로 리스트·화면 리렌더 시 불필요한 재연산 및 객체 할당 방지
  */
-export const BaseText = forwardRef<TextInstance, IBaseTextProps>(
+const BaseTextComponent = forwardRef<TextInstance, IBaseTextProps>(
   (
     {
       fontFamily = 'Pretendard',
@@ -50,19 +67,19 @@ export const BaseText = forwardRef<TextInstance, IBaseTextProps>(
     },
     ref,
   ) => {
+    const baseStyle = getBaseTextStyle(
+      fontFamily,
+      weight,
+      size,
+      factor,
+      minSize,
+      maxSize,
+    );
+
     return (
       <Text
         ref={ref}
-        style={[
-          {
-            fontFamily: fontFamily,
-            fontWeight: WEIGHT_MAP[weight],
-            fontSize: fontPx(size, factor, minSize, maxSize),
-            includeFontPadding: false,
-            textAlignVertical: 'center',
-          },
-          style,
-        ]}
+        style={style !== undefined ? [baseStyle, style] : baseStyle}
         {...props}
       >
         {children}
@@ -71,4 +88,7 @@ export const BaseText = forwardRef<TextInstance, IBaseTextProps>(
   },
 );
 
+BaseTextComponent.displayName = 'BaseText';
+
+export const BaseText = memo(BaseTextComponent);
 BaseText.displayName = 'BaseText';

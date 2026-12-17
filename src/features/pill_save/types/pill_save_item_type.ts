@@ -58,13 +58,13 @@ export interface IPillSaveContentProps {
   saveData: IPillSaveData;
 
   // 상세 보기 클릭 핸들러
-  onPressDetail: () => void;
+  onPressDetail: (saveData: IPillSaveData) => void;
 
   // 단일 삭제 클릭 핸들러
-  onPressDelete: () => void;
+  onPressDelete?: (itemSeq: string) => void;
 
   // 롱프레스 핸들러
-  onLongPress?: () => void;
+  onLongPress?: (itemSeq: string) => void;
 
   // 편집 모드 여부
   isEditing?: boolean;
@@ -73,13 +73,13 @@ export interface IPillSaveContentProps {
   isSelected?: boolean;
 
   // 선택 토글 핸들러
-  onSelect?: () => void;
+  onSelect?: (itemSeq: string) => void;
 
   // 복용 알림 등록 여부
   hasReminder?: boolean;
 
   // 복용 알림 클릭 핸들러
-  onPressReminder?: () => void;
+  onPressReminder?: (itemSeq: string, itemName: string) => void;
 }
 
 // 편집 모드 하단 액션 바 컴포넌트 Props 인터페이스

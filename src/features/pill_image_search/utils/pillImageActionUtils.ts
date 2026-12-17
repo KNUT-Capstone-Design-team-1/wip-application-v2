@@ -1,3 +1,4 @@
+import { requestTrainingDataCollection } from '@services/apis/cloud_flare/wip_training_data_collector';
 import { requestPillImageFeatureExtraction } from '@services/apis/google_cloud/wip_pill_image_feature_extraction';
 import {
   getPillDataCount,
@@ -29,6 +30,13 @@ const extractPillFeatures = async (
   if (!extractionResult) {
     throw new Error(`No extractionResult`);
   }
+
+  void requestTrainingDataCollection({
+    ...payload,
+    features: JSON.stringify(extractionResult),
+  }).catch(() => {
+    console.warn('알약 학습 이미지 업로드에 실패했습니다.');
+  });
 
   return {
     PRINT_FRONT: extractionResult.PRINT_FRONT,

@@ -130,9 +130,15 @@ export default {
             buildToolsVersion: '37.0.0',
             cmakeVersion: '3.31.6',
 
-            useLegacyPackaging: true,
+            useLegacyPackaging: false,
 
             enableMinifyInReleaseBuilds: true,
+            enableShrinkResourcesInReleaseBuilds: true,
+            extraProguardRules:
+              '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+
+            gifEnabled: false,
+            webpEnabled: false,
           },
         },
       ],

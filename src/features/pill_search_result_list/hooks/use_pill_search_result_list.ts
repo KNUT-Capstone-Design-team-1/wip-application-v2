@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useState, useRef, useEffect, useMemo } from 'react';
+import { useCallback, useRef, useEffect, useMemo } from 'react';
 import { useSearchResultListStore } from '@features/pill_search_result_list/store/search_result_list_store';
 import { IPillData } from '@services/database/types';
 import { TSearchResultListItem } from '@features/pill_search_result_list/types/pill_search_result_list';
@@ -75,7 +75,6 @@ export const usePillSearchResultList = (rawSearchResultData?: IPillData[]) => {
 
   // 스크롤 상태 추적 (이미지 지연 로딩용)
   const isScrollingRef = useRef(false);
-  const [isScrolling, setIsScrolling] = useState(false);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -83,6 +82,8 @@ export const usePillSearchResultList = (rawSearchResultData?: IPillData[]) => {
       if (scrollTimerRef.current) {
         clearTimeout(scrollTimerRef.current);
       }
+      isScrollingRef.current = false;
+      useSearchResultListStore.getState().setIsScrolling(false);
     };
   }, []);
 
@@ -93,7 +94,7 @@ export const usePillSearchResultList = (rawSearchResultData?: IPillData[]) => {
     }
     if (!isScrollingRef.current) {
       isScrollingRef.current = true;
-      setIsScrolling(true);
+      useSearchResultListStore.getState().setIsScrolling(true);
     }
   }, []);
 
@@ -103,7 +104,7 @@ export const usePillSearchResultList = (rawSearchResultData?: IPillData[]) => {
     }
     scrollTimerRef.current = setTimeout(() => {
       isScrollingRef.current = false;
-      setIsScrolling(false);
+      useSearchResultListStore.getState().setIsScrolling(false);
     }, 150);
   }, []);
 
@@ -244,7 +245,6 @@ export const usePillSearchResultList = (rawSearchResultData?: IPillData[]) => {
     getItemType,
     searchItemClickHandler,
     loadMorePills,
-    isScrolling,
     handleScrollBegin,
     handleScrollEnd,
   };

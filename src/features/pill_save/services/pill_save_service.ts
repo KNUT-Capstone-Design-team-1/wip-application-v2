@@ -27,11 +27,20 @@ const refreshReminderNotifications = async () => {
 
 // 보관함 비즈니스 로직 서비스
 export const pillSaveService = {
-  // 정렬 옵션에 따라 정렬된 폴더 목록 및 각 폴더별 프리뷰 이미지 목록 조회
+  // 정렬 옵션에 따라 정렬된 폴더 목록 및 (선택적으로) 각 폴더별 프리뷰 이미지 목록 조회
   async getFolders(
     sortBy: FolderSortOption = 'name_asc',
+    options: { includePreviews?: boolean } = {},
   ): Promise<ISavedFolderWithMeta[]> {
+    const { includePreviews = true } = options;
     const rows = await pillSaveRepository.getFolders(sortBy);
+
+    if (!includePreviews) {
+      return rows.map((row) => ({
+        ...row,
+        preview_images: [],
+      }));
+    }
 
     const previews = await pillSaveRepository.getFolderPreviewImagesByIds(
       rows.filter((row) => row.pill_count > 0).map((row) => row.id),
@@ -63,6 +72,18 @@ export const pillSaveService = {
   // 특정 폴더 삭제 유스케이스 (기본 폴더 제외)
   async deleteFolder(folderId: number): Promise<boolean> {
     const deleted = await pillSaveRepository.deleteFolder(folderId);
+    if (deleted) await refreshReminderNotifications();
+    return deleted;
+  },
+
+  // 다중 폴더 일괄 삭제 유스케이스 (DB 일괄 삭제 후 알림 재스케줄링 1회만 실행)
+  async deleteFolders(folderIds: number[]): Promise<boolean> {
+    if (!folderIds || folderIds.length === 0) {
+      return true;
+    }
+
+    const deleted = await pillSaveRepository.deleteFolders(folderIds);
+    // SE-10 대응: 디바운스 지연 없이 일괄 삭제 직후 1회 동기 재스케줄링
     if (deleted) await refreshReminderNotifications();
     return deleted;
   },

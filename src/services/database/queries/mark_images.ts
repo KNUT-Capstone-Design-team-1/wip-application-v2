@@ -8,6 +8,9 @@ import {
 } from '../types';
 import { buildWhereClause } from '../util';
 
+const MAX_CACHE_SIZE = 300;
+const base64Cache = new Map<string, string>();
+
 /**
  * mark_images 테이블 조회를 위한 WHERE param 생성
  * @param params 조회할 데이터
@@ -26,6 +29,26 @@ const getMarkImagesWhereQuery: TWhereQueryClauseFunc = (
       values: (title: string) => [`%${title}%`],
     },
   };
+};
+
+// base64 변환 캐싱 처리
+export const invalidateMarkImagesCache = (table?: string) => {
+  if (!table || table === 'mark_images') {
+    base64Cache.clear();
+  }
+};
+
+const getCachedBase64 = (code: string, raw: unknown): string => {
+  const cached = base64Cache.get(code);
+  if (cached !== undefined) return cached;
+
+  const converted = binaryToBase64(raw);
+  if (base64Cache.size >= MAX_CACHE_SIZE) {
+    const oldestKey = base64Cache.keys().next().value;
+    if (oldestKey !== undefined) base64Cache.delete(oldestKey);
+  }
+  base64Cache.set(code, converted);
+  return converted;
 };
 
 /**
@@ -60,6 +83,6 @@ export const getMarkImages = async (
   // BLOB으로 저장된 base64 컬럼의 값을 이미지로 표시할 수 있도록 base64로 변환한다
   return result.map((v) => ({
     ...v,
-    base64: binaryToBase64(v.base64),
+    base64: getCachedBase64(v.code, v.base64),
   }));
 };

@@ -1,4 +1,4 @@
-import React, { memo, useState, useMemo } from 'react';
+import React, { memo, useState, useMemo, useCallback } from 'react';
 import { View, ScrollView, TouchableOpacity } from 'react-native';
 import { IPharmacyInfoCardProps } from '@features/nearby_pharmacy/types/pharmacy_ui_type';
 import { X } from 'lucide-react-native';
@@ -19,6 +19,8 @@ import {
 import { usePharmacyCurrentTime } from '@features/nearby_pharmacy/hooks/use_pharmacy_current_time';
 import { styles } from '@features/nearby_pharmacy/styles/PharmacyInfoCard';
 
+const CLOSE_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
+
 // 지도에서 단일 약국 마커를 선택했을 때 하단에 나타나는 상세 정보 카드
 const PharmacyInfoCard = ({
   pharmacy,
@@ -32,29 +34,33 @@ const PharmacyInfoCard = ({
   const [isExpanded, setIsExpanded] = useState(false);
 
   // 전화 걸기 핸들러
-  const handlePhonePress = () => {
+  const handlePhonePress = useCallback(() => {
     if (onStockInquiryPress) {
       onStockInquiryPress(pharmacy.telephone);
       return;
     }
 
     callPharmacy(pharmacy.telephone);
-  };
+  }, [onStockInquiryPress, pharmacy.telephone, callPharmacy]);
 
   // 영업시간 확장/축소 토글 핸들러
-  const handleToggleExpand = () => {
+  const handleToggleExpand = useCallback(() => {
     setIsExpanded((prev) => !prev);
-  };
+  }, []);
 
   // 약국명 복사 핸들러
-  const handleCopyName = () => {
+  const handleCopyName = useCallback(() => {
     onCopyPress(pharmacy.name);
-  };
+  }, [onCopyPress, pharmacy.name]);
 
   // 약국 주소 복사 핸들러
-  const handleCopyAddress = () => {
+  const handleCopyAddress = useCallback(() => {
     onCopyPress(pharmacy.address);
-  };
+  }, [onCopyPress, pharmacy.address]);
+
+  const handleStockInquiryPress = useCallback(() => {
+    onStockInquiryPress?.(pharmacy.telephone);
+  }, [onStockInquiryPress, pharmacy.telephone]);
 
   // 거리 텍스트 계산
   const distanceText = useMemo(() => {
@@ -79,16 +85,18 @@ const PharmacyInfoCard = ({
     [pharmacy.openTime, pharmacy.closeTime, currentTime],
   );
 
-  // 전체 요일(월~공휴일) 영업시간 목록 계산
-  const businessHours = useMemo(
-    () =>
-      parsePharmacyBusinessHours(
-        pharmacy.openTime,
-        pharmacy.closeTime,
-        currentTime,
-      ),
-    [pharmacy.openTime, pharmacy.closeTime, currentTime],
-  );
+  // 전체 요일(월~공휴일) 영업시간 목록은 펼침 상태일 때만 지연 계산(F-12)
+  const businessHours = useMemo(() => {
+    if (!isExpanded) {
+      return null;
+    }
+
+    return parsePharmacyBusinessHours(
+      pharmacy.openTime,
+      pharmacy.closeTime,
+      currentTime,
+    );
+  }, [isExpanded, pharmacy.openTime, pharmacy.closeTime, currentTime]);
 
   // 현재 시각 기준 영업 중 여부 계산 (시간 경과 시 실시간 재계산)
   const isOpen = useMemo(
@@ -140,7 +148,7 @@ const PharmacyInfoCard = ({
             style={styles.closeButton}
             onPress={onClosePress}
             activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={CLOSE_BUTTON_HIT_SLOP}
           >
             <X size={fontPx(16)} color={COLOR_TEXT.sub} strokeWidth={2.5} />
           </TouchableOpacity>
@@ -185,15 +193,13 @@ const PharmacyInfoCard = ({
         />
 
         {/* 확장 시 나타나는 월~공휴일 전체 영업시간 리스트 및 출처 */}
-        {isExpanded && (
+        {isExpanded && businessHours && (
           <PharmacyExpandedHoursList businessHours={businessHours} />
         )}
 
         {/* 재고 문의 모드 버튼 */}
         {showStockInquiryBtn && (
-          <StockInquiryCallButton
-            onPress={() => onStockInquiryPress?.(pharmacy.telephone)}
-          />
+          <StockInquiryCallButton onPress={handleStockInquiryPress} />
         )}
       </ScrollView>
     </View>

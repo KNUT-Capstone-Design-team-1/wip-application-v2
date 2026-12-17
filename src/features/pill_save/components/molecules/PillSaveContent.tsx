@@ -22,8 +22,8 @@ const PillSaveContent = ({
   return (
     <TouchableOpacity
       style={styles.pillSaveContentWrapper}
-      onPress={onPressDetail}
-      onLongPress={onLongPress}
+      onPress={() => onPressDetail(saveData)}
+      onLongPress={() => onLongPress?.(saveData.ITEM_SEQ)}
       activeOpacity={0.9}
     >
       <PillImage uri={saveData.ITEM_IMAGE} />
@@ -33,7 +33,9 @@ const PillSaveContent = ({
       ) : hasReminder ? (
         <TouchableOpacity
           style={styles.reminderBadge}
-          onPress={onPressReminder}
+          onPress={() =>
+            onPressReminder?.(saveData.ITEM_SEQ, saveData.ITEM_NAME)
+          }
           activeOpacity={0.7}
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >

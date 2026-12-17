@@ -45,18 +45,18 @@ export const syncPersistedStateToStore = (
 
 // AppState 변화를 감지하여 포그라운드 복귀 시 백그라운드에서 수신된 업데이트 상태를 스토어 및 UI에 동기화
 export const useAppLifecycle = (
+  isInitializing: boolean,
   setUpdateProgress?: React.Dispatch<React.SetStateAction<IUpdateProgress>>,
 ) => {
-  const {
-    status,
-    updateStatus,
-    setOverallProgress,
-    setUpdateCurrentTable,
-    setUpdateCurrentPage,
-    setTotalPages,
-  } = useAppInitStore();
-
   useEffect(() => {
+    if (!isInitializing) return;
+    const {
+      setOverallProgress,
+      setUpdateCurrentTable,
+      setUpdateCurrentPage,
+      setTotalPages,
+    } = useAppInitStore.getState();
+
     const subscription = AppState.addEventListener(
       'change',
       async (nextAppState: AppStateStatus) => {
@@ -100,13 +100,5 @@ export const useAppLifecycle = (
     );
 
     return () => subscription.remove();
-  }, [
-    status,
-    updateStatus,
-    setOverallProgress,
-    setUpdateCurrentTable,
-    setUpdateCurrentPage,
-    setTotalPages,
-    setUpdateProgress,
-  ]);
+  }, [isInitializing, setUpdateProgress]);
 };

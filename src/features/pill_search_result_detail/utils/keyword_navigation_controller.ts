@@ -27,6 +27,8 @@ export const createKeywordNavigationController = (
   let manualScroll = false;
   let targets: KeywordTarget[] = [];
   let hasMeasured = false;
+  let isDirty = true;
+  let measuredKeywordsKey = '';
 
   // 대기 중 이동 무효화.
   const cancel = () => {
@@ -121,14 +123,25 @@ export const createKeywordNavigationController = (
   ) => {
     const request = ++sequence;
     manualScroll = false;
-    openers.forEach((open) => open(options.getKeywords()));
 
-    const isPrepared = await prepareNavigation(request, keyword);
+    const currentKeywords = options.getKeywords();
+    const currentKeywordsKey = currentKeywords.join('\u0000');
+    const canReuseTargets =
+      hasMeasured && !isDirty && measuredKeywordsKey === currentKeywordsKey;
 
-    const canNavigate = isPrepared && request === sequence;
+    if (!canReuseTargets) {
+      openers.forEach((open) => open(currentKeywords));
 
-    if (!canNavigate) {
-      return;
+      const isPrepared = await prepareNavigation(request, keyword);
+
+      const canNavigate = isPrepared && request === sequence;
+
+      if (!canNavigate) {
+        return;
+      }
+
+      isDirty = false;
+      measuredKeywordsKey = currentKeywordsKey;
     }
 
     const index = findKeywordTargetIndex(
@@ -164,6 +177,8 @@ export const createKeywordNavigationController = (
       cursorId = null;
       targets = [];
       hasMeasured = false;
+      isDirty = true;
+      measuredKeywordsKey = '';
       scrollY = 0;
       manualScroll = false;
       options.setAvailability({
@@ -173,14 +188,19 @@ export const createKeywordNavigationController = (
         canNext: true,
       });
     },
+    invalidateLayout: () => {
+      isDirty = true;
+    },
     register: (id: string, measure: KeywordMeasure) => {
       registry.set(id, measure);
+      isDirty = true;
 
       return () => {
         const ownsRegistration = registry.get(id) === measure;
 
         if (ownsRegistration) {
           registry.delete(id);
+          isDirty = true;
         }
       };
     },
@@ -207,7 +227,8 @@ export const createKeywordNavigationController = (
     onScroll: (y: number) => {
       scrollY = y;
 
-      if (!manualScroll) {
+      // 검색 비활성 상태에서는 스크롤 중 상태 계산·Zustand 호출을 생략한다.
+      if (!manualScroll || options.getKeywords().length === 0) {
         return;
       }
 

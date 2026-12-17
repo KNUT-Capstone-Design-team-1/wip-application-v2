@@ -5,13 +5,12 @@ import { useFocusEffect } from 'expo-router';
 
 // 의약품·영양제 재고 문의 전용 주변 약국 스택 라우트
 export default function NearbyPharmacyInquiryRoute() {
-  const { setTitle, resetTitle } = useHeaderTitleStore();
-
   useFocusEffect(
     useCallback(() => {
+      const { setTitle, resetTitle } = useHeaderTitleStore.getState();
       setTitle('');
       return () => resetTitle();
-    }, [resetTitle, setTitle]),
+    }, []),
   );
 
   return <NearbyPharmacyScreen />;

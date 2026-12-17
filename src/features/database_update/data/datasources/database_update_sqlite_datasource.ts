@@ -12,6 +12,11 @@ export const databaseUpdateSqliteDataSource = {
     return ConfigQuery.getSpecificConfigs(keys);
   },
 
+  // 로컬 데이터베이스의 전체 설정(버전)을 1회 쿼리로 조회한다.
+  getAllConfigs(): Promise<IConfig[]> {
+    return ConfigQuery.getAllConfig();
+  },
+
   // 로컬 테이블을 삭제한다.
   async dropTable(table: TDataTable): Promise<void> {
     await InitTableQuery.dropTable(table);

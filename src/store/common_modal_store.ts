@@ -58,10 +58,10 @@ export const useCommonModalStore = create<ICommonModalState>((set) => ({
       options: { ...defaultOptions, ...options },
     }),
 
-  // 모달을 숨기고 콜백 함수들(onCancel, onConfirm)만 메모리에서 제거
+  // 기본값으로 초기화
   hideModal: () =>
-    set((state) => ({
+    set({
       isVisible: false,
-      options: { ...state.options, onCancel: undefined, onConfirm: undefined },
-    })),
+      options: defaultOptions,
+    }),
 }));

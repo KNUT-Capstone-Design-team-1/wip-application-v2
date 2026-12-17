@@ -95,14 +95,14 @@ test('streaming overlaps bounded downloads with ordered inserts and finalizes be
   });
   const operation = pipeline.run();
   await entered.promise;
-  assert.deepEqual(requested, [1, 2, 3, 4, 5]);
+  assert.deepEqual(requested, [1, 2, 3]);
   assert.deepEqual(inserted, [1]);
   assert.ok(pipeline.events.indexOf('save') < pipeline.events.indexOf('init'));
   releaseDownloads.resolve();
   await Promise.resolve();
   assert.equal(
     requested.length,
-    5,
+    3,
     'completed downloads cannot grow beyond the window',
   );
   releaseInsert.resolve();

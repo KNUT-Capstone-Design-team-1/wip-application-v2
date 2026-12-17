@@ -6,7 +6,7 @@ interface INotice {
   contents: string;
   mustRead: boolean;
   createDate: string;
-  updateDate: string;
+  updateDate: string | null;
 }
 
 type TNoticeListResponse = {

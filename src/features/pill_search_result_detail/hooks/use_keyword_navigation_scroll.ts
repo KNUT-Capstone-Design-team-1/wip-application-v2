@@ -16,5 +16,6 @@ export const useKeywordNavigationScroll = () => {
     scrollRef,
     onScroll,
     onScrollBeginDrag: controller.onScrollBeginDrag,
+    onContentSizeChange: controller.invalidateLayout,
   };
 };

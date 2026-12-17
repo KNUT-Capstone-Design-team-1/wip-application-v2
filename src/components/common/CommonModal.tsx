@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -38,40 +38,40 @@ const ModalButton = ({
 
 // 앱 전역에서 띄울 수 있는 공통 모달 컴포넌트
 const CommonModal = () => {
-  const { isVisible, options, hideModal } = useCommonModalStore();
+  const isVisible = useCommonModalStore((s) => s.isVisible);
+  const options = useCommonModalStore((s) => s.options);
 
   // 취소 버튼 클릭 및 안드로이드 뒤로가기 시 실행되는 핸들러
-  const handleCancel = () => {
-    const { onCancel } = options;
+  const handleCancel = useCallback(() => {
+    const { options: currentOptions, hideModal } =
+      useCommonModalStore.getState();
+    const { onCancel } = currentOptions;
     hideModal(); // 모달을 먼저 닫아 상태를 초기화
 
-    if (!onCancel) {
-      return;
-    }
+    if (!onCancel) return;
 
     onCancel(); // 이후 전달받은 콜백 실행
-  };
+  }, []);
 
   // 배경 터치 시 실행되는 핸들러
-  const handleBackdropPress = () => {
-    if (options.onBackdropPress) {
-      options.onBackdropPress();
+  const handleBackdropPress = useCallback(() => {
+    const { onBackdropPress } = useCommonModalStore.getState().options;
+    if (onBackdropPress) {
+      onBackdropPress();
     }
-    // 기본적으로 배경 터치 시 모달을 닫으려면 아래 주석 해제 (기획에 따라 다름)
-    // hideModal();
-  };
+  }, []);
 
   // 확인 버튼 클릭 시 실행되는 핸들러
-  const handleConfirm = () => {
-    const { onConfirm } = options;
+  const handleConfirm = useCallback(() => {
+    const { options: currentOptions, hideModal } =
+      useCommonModalStore.getState();
+    const { onConfirm } = currentOptions;
     hideModal(); // 모달을 먼저 닫아 상태를 초기화
 
-    if (!onConfirm) {
-      return;
-    }
+    if (!onConfirm) return;
 
     onConfirm(); // 이후 전달받은 콜백 실행
-  };
+  }, []);
 
   return (
     <BaseModal
