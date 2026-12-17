@@ -10,12 +10,40 @@ import { useNotices } from '../hooks/use_notice';
 import { useAppStateStore } from '@store/app_state_store';
 import { useNoticeStore } from '../store/notice_store';
 
+import { INoticeData } from '../types/notice_type';
+
+interface HomeNoticeBottomSheetViewProps {
+  data: INoticeData[];
+  onClose: () => void;
+  onNeverShowAgain: () => void;
+}
+
+// 바텀시트가 실제로 열려야 할 때만 usePathname()을 구독해 평소 화면 이동 시 루트 리렌더를 차단한다.
+const HomeNoticeBottomSheetView: React.FC<HomeNoticeBottomSheetViewProps> = ({
+  data,
+  onClose,
+  onNeverShowAgain,
+}) => {
+  const pathName = usePathname();
+
+  if (pathName !== '/') {
+    return null;
+  }
+
+  return (
+    <BottomSheet
+      data={data}
+      onClose={onClose}
+      onNeverShowAgain={onNeverShowAgain}
+    />
+  );
+};
+
 /**
  * 홈 화면 전용 공지사항 바텀시트 컨트롤러 컴포넌트
  * Layout과의 결합도를 낮추기 위해 데이터 페칭 및 노출 로직을 캡슐화함
  */
 const MainNoticeBottomSheet = () => {
-  const pathName = usePathname();
   const { getNoticeBottomSheet } = useNotices();
   const {
     isVisibleBottomSheet,
@@ -72,17 +100,13 @@ const MainNoticeBottomSheet = () => {
     };
   }, [getNoticeBottomSheet]);
 
-  // 표시할 데이터가 없으면 렌더링하지 않음
-  if (
-    pathName !== '/' ||
-    !isVisibleBottomSheet ||
-    mainBottomSheetData.length === 0
-  ) {
+  // 표시할 데이터가 없으면 usePathname()을 구독하는 뷰를 마운트하지 않는다.
+  if (!isVisibleBottomSheet || mainBottomSheetData.length === 0) {
     return null;
   }
 
   return (
-    <BottomSheet
+    <HomeNoticeBottomSheetView
       data={mainBottomSheetData}
       onClose={handleClose}
       onNeverShowAgain={handleNeverShowAgain}

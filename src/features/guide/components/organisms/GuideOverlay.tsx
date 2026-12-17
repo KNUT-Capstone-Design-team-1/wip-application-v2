@@ -7,7 +7,7 @@ import {
   Platform,
   StyleSheet,
 } from 'react-native';
-import Svg, { Defs, Mask, Rect as SvgRect, Circle } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useGuideState } from '@features/guide/hooks/use_guide';
 import { useGuideContext } from '@features/guide/hooks/use_guide_context';
 import { useGuideMeasure } from '@features/guide/hooks/use_guide_measure';
@@ -19,6 +19,7 @@ import {
   goToStep,
 } from '@features/guide/store/guide_tour_store';
 import { computeTooltipLayout } from '@features/guide/utils/guide_tooltip_layout';
+import { buildSpotlightOverlayPath } from '@features/guide/utils/guide_spotlight_path';
 import { GuideTooltip } from '@features/guide/components/molecules/GuideTooltip';
 import { GuideSlides } from '@features/guide/components/molecules/GuideSlides';
 import { styles } from '@features/guide/styles/organisms/GuideOverlay';
@@ -118,6 +119,17 @@ const GuideOverlayActive: React.FC<GuideOverlayActiveProps> = ({
           borderTopColor: arrowColor,
         };
 
+  const overlayPath = buildSpotlightOverlayPath({
+    windowWidth: W,
+    windowHeight: H,
+    hasCutout: Boolean(rect),
+    isCircle: layout.isCircle,
+    circleCenter: layout.circleCenter,
+    circleRadius: layout.circleRadius,
+    cutout: layout.cutout,
+    borderRadius: theme.spotlight.borderRadius,
+  });
+
   return (
     <View ref={overlayRef} style={styles.overlay} pointerEvents="box-none">
       <Animated.View
@@ -125,38 +137,11 @@ const GuideOverlayActive: React.FC<GuideOverlayActiveProps> = ({
         pointerEvents="none"
       >
         <Svg width={W} height={H}>
-          <Defs>
-            <Mask id="guide-hole">
-              <SvgRect x={0} y={0} width={W} height={H} fill="#fff" />
-              {rect &&
-                (layout.isCircle ? (
-                  <Circle
-                    cx={layout.circleCenter.x}
-                    cy={layout.circleCenter.y}
-                    r={layout.circleRadius}
-                    fill="#000"
-                  />
-                ) : (
-                  <SvgRect
-                    x={layout.cutout.x}
-                    y={layout.cutout.y}
-                    width={layout.cutout.width}
-                    height={layout.cutout.height}
-                    rx={theme.spotlight.borderRadius}
-                    ry={theme.spotlight.borderRadius}
-                    fill="#000"
-                  />
-                ))}
-            </Mask>
-          </Defs>
-          <SvgRect
-            x={0}
-            y={0}
-            width={W}
-            height={H}
+          <Path
+            d={overlayPath}
             fill={theme.overlayColor}
             fillOpacity={theme.overlayOpacity}
-            mask="url(#guide-hole)"
+            fillRule="evenodd"
           />
         </Svg>
       </Animated.View>

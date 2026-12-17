@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { styles } from './styles/_layout';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -51,40 +52,48 @@ const RootLayout = () => {
   // 초기화 중이면 로딩 화면 표시
   if (isInitializing) {
     return (
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <DatabaseUpdateView
-          status={updateProgress.status}
-          progress={updateProgress.progress}
-          isUpdating={updateProgress.isUpdating}
-        />
-        <DatabaseUpdateModal />
-        <Toast config={toastConfig} position="bottom" bottomOffset={px(100)} />
-      </SafeAreaProvider>
-    );
-  }
-
-  return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <GuideProvider storage={guideStorage}>
-        <Layout />
-        <MainNoticeBottomSheet />
-        <FullSizeLoading />
-        <CommonModal />
-        <CameraGuideModal />
-        <ImageSelectBottomSheet />
-        <View style={styles.toastContainer}>
+      <GestureHandlerRootView style={styles.container}>
+        <SafeAreaProvider>
+          <StatusBar style="dark" />
+          <DatabaseUpdateView
+            status={updateProgress.status}
+            progress={updateProgress.progress}
+            isUpdating={updateProgress.isUpdating}
+          />
+          <DatabaseUpdateModal />
           <Toast
             config={toastConfig}
             position="bottom"
             bottomOffset={px(100)}
           />
-        </View>
-        {/* feature별로 두면 Modal 로 인한 좌표 어긋남이 재발하므로 앱 루트 마지막 1회 고정 */}
-        <GuideOverlay />
-      </GuideProvider>
-    </SafeAreaProvider>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    );
+  }
+
+  return (
+    <GestureHandlerRootView style={styles.container}>
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <GuideProvider storage={guideStorage}>
+          <Layout />
+          <MainNoticeBottomSheet />
+          <FullSizeLoading />
+          <CommonModal />
+          <CameraGuideModal />
+          <ImageSelectBottomSheet />
+          <View style={styles.toastContainer}>
+            <Toast
+              config={toastConfig}
+              position="bottom"
+              bottomOffset={px(100)}
+            />
+          </View>
+          {/* feature별로 두면 Modal 로 인한 좌표 어긋남이 재발하므로 앱 루트 마지막 1회 고정 */}
+          <GuideOverlay />
+        </GuideProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 };
 
