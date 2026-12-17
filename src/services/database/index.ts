@@ -52,8 +52,18 @@ export const initConfigTable = async (db: SQLiteDatabase) => {
   );
 };
 
+interface IInitSavedPillTablesOptions {
+  enableForeignKeys?: boolean;
+  runLegacyMigration?: boolean;
+}
+
 // 보관함 테이블 초기화
-export const initSavedPillTables = async (db: SQLiteDatabase) => {
+export const initSavedPillTables = async (
+  db: SQLiteDatabase,
+  options: IInitSavedPillTablesOptions = {},
+) => {
+  const { enableForeignKeys = true, runLegacyMigration = true } = options;
+
   // 폴더 테이블 생성
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS saved_pill_folders (
@@ -85,8 +95,10 @@ export const initSavedPillTables = async (db: SQLiteDatabase) => {
     CREATE INDEX IF NOT EXISTS idx_saved_pills_folder_recent ON saved_pills(folder_id, idx DESC);
   `);
 
-  // 외래키 제약조건 활성화
-  await db.execAsync('PRAGMA foreign_keys = ON;');
+  // 단독 호출(통합 테스트 등) 호환을 위해 트랜잭션 바깥에서만 외래키 제약조건 활성화
+  if (enableForeignKeys) {
+    await db.execAsync('PRAGMA foreign_keys = ON;');
+  }
 
   // 기본 폴더가 없으면 하나 생성
   const defaultFolder = await db.getFirstAsync(
@@ -101,7 +113,9 @@ export const initSavedPillTables = async (db: SQLiteDatabase) => {
   }
 
   // AsyncStorage 기반의 옛 데이터를 SQLite로 마이그레이션
-  await migrateAsyncStorageToSQLite(db);
+  if (runLegacyMigration) {
+    await migrateAsyncStorageToSQLite(db);
+  }
 };
 
 //  알약 복용 알림 테이블 초기화
@@ -172,21 +186,31 @@ export const initDatabase = async () => {
   try {
     const db = await getDatabase();
 
-    await initConfigTable(db);
-    // 교체되는 영양제 캐시만 제거한다. 사용자 보관함·복용 알림은 보존한다.
+    // 부팅 시 12+회 개별 DDL/DML 커밋을 단일 트랜잭션으로 통합한다.
+    // PRAGMA foreign_keys=ON은 getDatabase()에서 트랜잭션 바깥에서 이미 적용되어 있다.
     await runDatabaseTransaction(db, async () => {
+      await initConfigTable(db);
+      // 교체되는 영양제 캐시만 제거한다. 사용자 보관함·복용 알림은 보존한다.
       await db.execAsync('DROP TABLE IF EXISTS functional_food_nutrients');
       await db.runAsync('DELETE FROM config WHERE key IN (?, ?)', [
         'functionalFoodNutrientsSchemaVersion',
         'functionalFoodNutrientsDataVersion',
       ]);
+      await initSavedPillTables(db, {
+        enableForeignKeys: false,
+        runLegacyMigration: false,
+      });
+      await initPillReminderTables(db);
+      await initPillSearchIndexes(db);
+      await initResourceQueryIndexes(db);
     });
-    await initSavedPillTables(db);
-    await initPillReminderTables(db);
-    await initPillSearchIndexes(db);
-    await initResourceQueryIndexes(db);
 
-    console.log('Database initialized successfully');
+    // AsyncStorage 외부 비동기 I/O는 SQLite 쓰기 락 해제 후 실행한다.
+    await migrateAsyncStorageToSQLite(db);
+
+    if (__DEV__) {
+      console.log('Database initialized successfully');
+    }
   } catch (error) {
     logger.error(`Database initialization failed: ${error}`);
     throw error;
