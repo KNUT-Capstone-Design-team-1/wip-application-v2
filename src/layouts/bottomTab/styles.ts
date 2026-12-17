@@ -2,6 +2,7 @@ import { COLOR_BG, COLOR_TEXT } from '@constants/color';
 import { StyleSheet } from 'react-native';
 import { px } from '@utils/responsive';
 import { bottomTabSize } from '@constants/size';
+import { ACTIVE_COLOR } from './constants';
 
 export const styles = StyleSheet.create({
   bottomTabContainer: {
@@ -29,11 +30,7 @@ export const styles = StyleSheet.create({
   label: {
     color: COLOR_TEXT['disabled'],
   },
-  maskContainer: {
-    flex: 1,
-    backgroundColor: 'transparent',
-    justifyContent: 'center',
-    alignItems: 'center',
+  activeLabel: {
+    color: ACTIVE_COLOR,
   },
-  gradient: { flex: 1 },
 });

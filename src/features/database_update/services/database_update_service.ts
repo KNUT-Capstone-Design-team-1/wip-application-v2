@@ -31,16 +31,34 @@ export const databaseUpdateService = {
     databaseVersionOnServer = undefined;
   },
 
-  // 서버 버전과 로컬 버전을 비교해 업데이트 필요 여부를 판단
-  async checkRequireTableUpdate(table: TDataTable) {
+  // 서버 버전 캐시 선조회 (병렬 초기화용)
+  async getServerDatabaseVersion(): Promise<IDatabaseVersionResponse> {
     databaseVersionOnServer ??=
       await databaseUpdateRepository.getDatabaseVersion();
-    const { schemaVersion: newSchemaVersion, dataVersion: newDataVersion } =
-      databaseVersionOnServer[table];
+    return databaseVersionOnServer;
+  },
 
-    const currentConfigs = await databaseUpdateRepository.getConfigs(
-      TABLE_CONFIG_KEYS_MAP[table],
-    );
+  // 전체 로컬 버전 설정을 1회 SQLite 조회로 Map화
+  async getAllLocalConfigMap(): Promise<Map<string, string | number>> {
+    const allConfigs = await databaseUpdateRepository.getAllConfigs();
+    return new Map(allConfigs.map((config) => [config.key, config.value]));
+  },
+
+  // 서버 버전과 로컬 버전을 비교해 업데이트 필요 여부를 판단
+  async checkRequireTableUpdate(
+    table: TDataTable,
+    preloadedConfigMap?: Map<string, string | number>,
+  ) {
+    const serverVersions = await this.getServerDatabaseVersion();
+    const { schemaVersion: newSchemaVersion, dataVersion: newDataVersion } =
+      serverVersions[table];
+
+    const configKeys = TABLE_CONFIG_KEYS_MAP[table];
+    const currentConfigs = preloadedConfigMap
+      ? configKeys
+          .filter((key) => preloadedConfigMap.has(key))
+          .map((key) => ({ key, value: preloadedConfigMap.get(key)! }))
+      : await databaseUpdateRepository.getConfigs(configKeys);
     const { schemaVersion: oldSchemaVersion, dataVersion: oldDataVersion } =
       extractLocalVersions(currentConfigs);
 

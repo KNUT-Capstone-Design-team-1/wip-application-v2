@@ -1,5 +1,5 @@
-import React, { useState, useCallback } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import React, { useState, useCallback, useRef, useLayoutEffect } from 'react';
+import { View } from 'react-native';
 import { Region } from 'react-native-maps';
 import { useNearbyPharmacy } from '@features/nearby_pharmacy/hooks/use_nearby_pharmacy';
 import { usePharmacyClusters } from '@features/nearby_pharmacy/hooks/use_pharmacy_clusters';
@@ -8,13 +8,36 @@ import { useResearchPharmacy } from '@features/nearby_pharmacy/hooks/use_researc
 import { useStockInquiry } from '@features/nearby_pharmacy/hooks/use_stock_inquiry';
 import { usePharmacyOpenFilter } from '@features/nearby_pharmacy/hooks/use_pharmacy_open_filter';
 import { styles } from '@features/nearby_pharmacy/styles/NearbyPharmacyScreen';
-import { COLOR } from '@constants/color';
 import { bottomTabSize } from '@constants/size';
+import {
+  REGION_CHANGE_COORD_EPSILON,
+  REGION_CHANGE_DELTA_RATIO_EPSILON,
+} from '@features/nearby_pharmacy/constants/map';
+import { ILastFetchedCenter } from '@features/nearby_pharmacy/types/pharmacy_domain_type';
 import ResearchHereButton from '@features/nearby_pharmacy/components/atoms/ResearchHereButton';
 import PharmacyMap from '@features/nearby_pharmacy/components/organisms/PharmacyMap';
 import PharmacyMapBottomOverlay from '@features/nearby_pharmacy/components/organisms/PharmacyMapBottomOverlay';
 import StockInquirySummaryModal from '@features/nearby_pharmacy/components/molecules/StockInquirySummaryModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+// 미세한 부동소수점 흔들림으로 인한 불필요한 클러스터 재연산·리렌더 차단
+const hasMeaningfulRegionChange = (prev: Region, next: Region): boolean => {
+  const latDiff = Math.abs(prev.latitude - next.latitude);
+  const lngDiff = Math.abs(prev.longitude - next.longitude);
+  const latDeltaRatio =
+    Math.abs(prev.latitudeDelta - next.latitudeDelta) /
+    Math.max(prev.latitudeDelta, 1e-6);
+  const lngDeltaRatio =
+    Math.abs(prev.longitudeDelta - next.longitudeDelta) /
+    Math.max(prev.longitudeDelta, 1e-6);
+
+  return (
+    latDiff >= REGION_CHANGE_COORD_EPSILON ||
+    lngDiff >= REGION_CHANGE_COORD_EPSILON ||
+    latDeltaRatio >= REGION_CHANGE_DELTA_RATIO_EPSILON ||
+    lngDeltaRatio >= REGION_CHANGE_DELTA_RATIO_EPSILON
+  );
+};
 
 // 주변 약국 지도 화면 컴포넌트
 const NearbyPharmacyScreen = () => {
@@ -22,7 +45,7 @@ const NearbyPharmacyScreen = () => {
   const {
     mapRef,
     initialRegion,
-    location,
+    consumeProgrammaticMove,
     pharmacies,
     loading,
     selectedPharmacy,
@@ -50,6 +73,35 @@ const NearbyPharmacyScreen = () => {
 
   // 현재 지도 화면의 위경도 및 줌(Delta) 상태
   const [region, setRegion] = useState<Region>(initialRegion);
+  const regionRef = useRef<Region>(initialRegion);
+  const lastFetchedCenterRef = useRef<ILastFetchedCenter | null>(
+    lastFetchedCenter,
+  );
+  // 사용자가 직접 지도를 움직였을 때의 기준 조회 좌표 (코드 카메라 이동과 구분 · SE-12)
+  const [userMovedFromCenter, setUserMovedFromCenter] =
+    useState<ILastFetchedCenter | null>(null);
+
+  useLayoutEffect(() => {
+    lastFetchedCenterRef.current = lastFetchedCenter;
+  }, [lastFetchedCenter]);
+
+  const handleRegionChangeComplete = useCallback(
+    (nextRegion: Region) => {
+      // 미세 변동(초기 마운트 이벤트 포함)이 programmatic move 플래그를 조기 소비하지 않도록 먼저 필터링
+      if (!hasMeaningfulRegionChange(regionRef.current, nextRegion)) {
+        return;
+      }
+
+      const wasProgrammatic = consumeProgrammaticMove();
+
+      regionRef.current = nextRegion;
+      setRegion(nextRegion);
+      setUserMovedFromCenter(
+        wasProgrammatic ? null : lastFetchedCenterRef.current,
+      );
+    },
+    [consumeProgrammaticMove],
+  );
 
   // 영업 중인 약국만 표시 필터 상태 및 필터링된 약국 목록 훅
   const { isOpenOnly, displayedPharmacies, handleToggleOpenOnly } =
@@ -77,6 +129,9 @@ const NearbyPharmacyScreen = () => {
     isOpenOnly,
   );
 
+  const isUserMovedSinceLastFetch =
+    userMovedFromCenter !== null && userMovedFromCenter === lastFetchedCenter;
+
   // 재고 문의 모달 열기 핸들러
   const handleOpenInquiryModal = useCallback(() => {
     setInquiryModalVisible(true);
@@ -87,24 +142,13 @@ const NearbyPharmacyScreen = () => {
     setInquiryModalVisible(false);
   }, []);
 
-  // 초기 로딩 중이며 위치 정보가 아직 없을 때만 로딩 스피너 표시
-  const shouldShowLoading = loading && !location;
-
-  if (shouldShowLoading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLOR['primary']} />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
-      {/* 지도 및 마커 렌더링 영역 */}
+      {/* 지도 및 마커 렌더링 영역 (초기 위치 대기 없이 즉시 마운트 · F-12) */}
       <PharmacyMap
         mapRef={mapRef}
         initialRegion={initialRegion}
-        onRegionChangeComplete={setRegion}
+        onRegionChangeComplete={handleRegionChangeComplete}
         insets={insets}
         clusters={clusters}
         pharmaciesById={pharmaciesById}
@@ -114,8 +158,8 @@ const NearbyPharmacyScreen = () => {
         onClusterPress={handleClusterPress}
       />
 
-      {/* 일정 거리 이동 시 나타나는 재검색 버튼 */}
-      {shouldResearch && (
+      {/* 사용자가 직접 일정 거리 이동한 경우에만 재검색 버튼 표시(SE-12) */}
+      {shouldResearch && isUserMovedSinceLastFetch && (
         <ResearchHereButton loading={loading} onPress={handleResearchHere} />
       )}
 

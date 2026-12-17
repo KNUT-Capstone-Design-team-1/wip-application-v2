@@ -29,12 +29,8 @@ const MarkModal = ({
 }: IMarkModalProps) => {
   // 모달이 열릴 때 초기 데이터 로드
   useEffect(() => {
-    const hasNoMarks = markDataList.length === 0;
-
-    if (hasNoMarks && !loading) {
-      loadInitialMarks('');
-    }
-  }, [loadInitialMarks, loading, markDataList.length]);
+    loadInitialMarks('');
+  }, [loadInitialMarks]);
 
   // 마크 선택 시 모달 닫기
   const handleSelect = useCallback(

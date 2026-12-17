@@ -1,70 +1,45 @@
-import React from 'react';
-import HomeSvg from '@assets/images/home.svg';
-import NearbyPharmacySvg from '@assets/images/pharmacy.svg';
-import StorageSvg from '@assets/images/storage.svg';
-import { Settings } from 'lucide-react-native';
+import { fontPx } from '@utils/responsive';
 import { TabConfig } from './types';
-import { fontPx, px } from '@utils/responsive';
 
-export const ICON_SIZE = fontPx(22);
+export const ICON_SIZE = fontPx(24);
 export const GRADIENT_COLORS = ['#137DFF', '#32D2FF'] as const;
 export const ACTIVE_COLOR = '#32D2FF';
+export const INACTIVE_ICON_COLOR = '#FFFFFF';
+
+export const TAB_BG_GRADIENT_COLORS = [
+  'rgba(255,255,255,0)',
+  'rgba(255,255,255,0.3)',
+  'rgba(255,255,255,1)',
+] as const;
+export const TAB_BG_GRADIENT_LOCATIONS = [0, 0.4, 1] as const;
 
 export const TAB_CONFIGS: TabConfig[] = [
   {
     key: 'home',
     label: '홈',
-    icon: (isActive: boolean) => (
-      <HomeSvg
-        width={ICON_SIZE}
-        height={ICON_SIZE}
-        fill={isActive ? '#000' : '#fff'}
-      />
-    ),
     path: '/',
-    isCenter: false,
     size: ICON_SIZE,
   },
   {
     key: 'setting',
     label: '설정',
-    icon: (isActive: boolean) => (
-      <Settings
-        size={ICON_SIZE + 4}
-        color={isActive ? '#000' : '#fff'}
-        strokeWidth={px(2)}
-      />
-    ),
     path: '/setting',
-    isCenter: false,
-    size: ICON_SIZE + 4,
+    size: ICON_SIZE,
   },
   {
     key: 'nearby-pharmacy',
     label: '주변약국',
-    icon: (isActive: boolean) => (
-      <NearbyPharmacySvg
-        width={ICON_SIZE}
-        height={ICON_SIZE}
-        fill={isActive ? '#000' : '#fff'}
-      />
-    ),
     path: '/nearby-pharmacy',
-    isCenter: false,
     size: ICON_SIZE,
   },
   {
     key: 'pill-save',
     label: '보관함',
-    icon: (isActive: boolean) => (
-      <StorageSvg
-        width={ICON_SIZE}
-        height={ICON_SIZE}
-        fill={isActive ? '#000' : '#fff'}
-      />
-    ),
     path: '/pill-save',
-    isCenter: false,
     size: ICON_SIZE,
   },
 ];
+
+export const TAB_CONFIG_BY_PATH: Record<string, TabConfig> = Object.fromEntries(
+  TAB_CONFIGS.map((config) => [config.path, config]),
+);

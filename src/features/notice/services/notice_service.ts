@@ -40,6 +40,40 @@ export const noticeService = {
     await noticeRepository.saveCachedNotices(notices);
   },
 
+  // ID 기반 단일 공지 조회 (딥링크·스토어 유실 시 캐시 -> 원격 순으로 복구)
+  async findNoticeById(noticeId: number): Promise<INoticeData | null> {
+    try {
+      const cachedNotices = await this.getCachedNotices();
+      if (cachedNotices) {
+        const matched = cachedNotices.find((item) => item.idx === noticeId);
+        if (matched) {
+          return matched;
+        }
+      }
+    } catch (e) {
+      logger.error(
+        `[NOTICE-SERVICE] Failed to read cached notices for id=${noticeId}: ${e}`,
+      );
+    }
+
+    try {
+      const remoteNotices = await this.getNoticeList();
+      try {
+        await this.cacheNotices(remoteNotices);
+      } catch (cacheError) {
+        logger.error(
+          `[NOTICE-SERVICE] Failed to cache notices after remote fallback: ${cacheError}`,
+        );
+      }
+      return remoteNotices.find((item) => item.idx === noticeId) ?? null;
+    } catch (e) {
+      logger.error(
+        `[NOTICE-SERVICE] Failed to fetch notice id=${noticeId}: ${e}`,
+      );
+      return null;
+    }
+  },
+
   // 필독 공지사항 필터링
   filterMustReadNotices(notices: INoticeData[]): INoticeData[] {
     return notices.filter((n) => Number(n.mustRead) === 1);

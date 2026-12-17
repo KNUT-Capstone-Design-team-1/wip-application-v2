@@ -7,8 +7,9 @@ import { styles } from '../styles/DatabaseUpdateModal.styles';
 
 // 데이터베이스 업데이트 확인 커스텀 모달 컴포넌트
 const DatabaseUpdateModal = () => {
-  const { updateModalData, updateModalResolve, setUpdateModal } =
-    useAppInitStore();
+  const updateModalData = useAppInitStore((s) => s.updateModalData);
+  const updateModalResolve = useAppInitStore((s) => s.updateModalResolve);
+  const setUpdateModal = useAppInitStore.getState().setUpdateModal;
 
   if (!updateModalData || !updateModalResolve) {
     return null;

@@ -7,18 +7,23 @@ import { DOWNLOAD_CONFIG } from '../constants';
 import { databaseFileCache } from './download/database_file_cache';
 import { databaseStateStorage } from './download/database_state_storage';
 
-// 타임아웃 래퍼 유틸
+// 타임아웃 래퍼 유틸 (완료 시 타이머 정리로 30초 타이머 누적 방지)
 const withTimeout = <T>(
   promise: Promise<T>,
   ms: number,
   errorMessage: string,
 ): Promise<T> => {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error(errorMessage)), ms),
-    ),
-  ]);
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timerId = setTimeout(() => reject(new Error(errorMessage)), ms);
+  });
+
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+    }
+  });
 };
 
 // REST API 데이터 수신, 파일 캐싱 및 상태 영속화 통합 서비스
@@ -128,8 +133,9 @@ export const databaseDownloadService = {
 
     for (let attempt = 1; attempt <= retries; attempt++) {
       try {
-        const response = await withTimeout(
-          GoogleCloud.ResourceDataAPI.requestResourceData(
+        // 원문 JSON 문자열로 수신해 캐시 파일 기록 시 JSON.stringify 이중 직렬화를 제거한다.
+        const rawPayload = await withTimeout(
+          GoogleCloud.ResourceDataAPI.requestResourceDataRaw(
             table,
             page,
             DOWNLOAD_CONFIG.PAGE_LIMIT,
@@ -138,15 +144,13 @@ export const databaseDownloadService = {
           `Request timeout after ${DOWNLOAD_CONFIG.DOWNLOAD_TIMEOUT_MS}ms for ${table} p${page}`,
         );
 
+        const parsed: unknown = JSON.parse(rawPayload);
         const isPayloadValid: boolean =
-          this.validateCachedPayloadStructure(response);
+          this.validateCachedPayloadStructure(parsed);
 
         if (isPayloadValid) {
-          await FileSystem.writeAsStringAsync(
-            filePath,
-            JSON.stringify(response),
-          );
-          return response as ICachedPageData;
+          await FileSystem.writeAsStringAsync(filePath, rawPayload);
+          return parsed as ICachedPageData;
         }
 
         throw new Error(

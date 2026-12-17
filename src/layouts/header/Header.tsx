@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View } from 'react-native';
 import { BaseText } from '@components/common/BaseText';
 import { styles } from './styles';
@@ -25,4 +26,4 @@ const Header = () => {
   );
 };
 
-export default Header;
+export default memo(Header);

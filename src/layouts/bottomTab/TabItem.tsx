@@ -1,48 +1,31 @@
-import React from 'react';
-import { View, TouchableOpacity } from 'react-native';
+import React, { useCallback } from 'react';
+import { TouchableOpacity } from 'react-native';
 import { BaseText } from '@components/common/BaseText';
-import MaskedView from '@react-native-masked-view/masked-view';
-import { LinearGradient } from 'expo-linear-gradient';
 import { styles } from './styles';
 import { TabItemProps } from './types';
-import { GRADIENT_COLORS, ACTIVE_COLOR } from './constants';
+import { TabIcon } from './TabIcon';
 
 export const TabItem = React.memo(
-  ({ icon, label, isActive, onPress, size }: TabItemProps) => {
-    // 활성화 상태인 경우에만 파란색 그라데이션 적용, 비활성화는 회색
-    const gradientColors = isActive
-      ? GRADIENT_COLORS
-      : (['#F0F0F0', '#E0E0E0'] as const);
+  ({ tabKey, routeKey, label, isActive, onPress, size }: TabItemProps) => {
+    const handlePress = useCallback(() => {
+      onPress(routeKey, isActive);
+    }, [onPress, routeKey, isActive]);
 
     return (
       <TouchableOpacity
         style={styles.tabItem}
-        onPress={onPress}
+        onPress={handlePress}
         accessible={true}
         accessibilityLabel={`${label} 탭`}
         accessibilityRole="tab"
         accessibilityState={{ selected: isActive }}
       >
-        {isActive ? (
-          <MaskedView
-            style={[{ width: size, height: size }]}
-            maskElement={<View style={styles.maskContainer}>{icon}</View>}
-          >
-            <LinearGradient
-              colors={gradientColors}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.gradient}
-            />
-          </MaskedView>
-        ) : (
-          <>{icon}</>
-        )}
+        <TabIcon tabKey={tabKey} isActive={isActive} size={size} />
         <BaseText
           fontFamily="Jalnan2"
           weight="regular"
           size={10}
-          style={[styles.label, isActive && { color: ACTIVE_COLOR }]}
+          style={[styles.label, isActive && styles.activeLabel]}
         >
           {label}
         </BaseText>

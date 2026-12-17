@@ -1,17 +1,17 @@
+export type TabKey = 'home' | 'nearby-pharmacy' | 'pill-save' | 'setting';
+
 export interface TabItemProps {
-  icon: React.ReactNode;
+  tabKey: TabKey;
+  routeKey: string;
   label: string;
   isActive: boolean;
-  onPress: () => void;
-  isCenter?: boolean;
-  size?: number;
+  onPress: (routeKey: string, isFocused: boolean) => void;
+  size: number;
 }
 
 export interface TabConfig {
-  key: string;
+  key: TabKey;
   label: string;
-  icon: (isActive: boolean) => React.ReactNode;
   path: string;
-  isCenter: boolean;
-  size?: number;
+  size: number;
 }

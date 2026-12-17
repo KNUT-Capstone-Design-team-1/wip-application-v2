@@ -41,8 +41,8 @@ export const PillSaveFolderItem = memo(
       <TouchableOpacity
         style={styles.folderItemWrapper}
         activeOpacity={0.7}
-        onPress={onPress}
-        onLongPress={onLongPress}
+        onPress={() => onPress(item)}
+        onLongPress={() => onLongPress?.(item)}
       >
         <FolderIconPreview
           images={item.preview_images}

@@ -41,6 +41,9 @@ const isTableTextNode = (value: unknown): value is TableTextNode => {
   );
 };
 
+const isValidSearchVersion = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
 // 새 source에 속한 메시지만 처리하며, 알 수 없는 응답으로 결과를 비우지 않는다.
 export const parseTableWebViewMessage = (
   raw: string,
@@ -58,14 +61,24 @@ export const parseTableWebViewMessage = (
     }
 
     switch (message.type) {
+      case 'ready': {
+        return {
+          type: 'ready',
+          documentId: currentDocumentId,
+        };
+      }
+
       case 'textNodes': {
         const hasValidNodes =
-          Array.isArray(message.nodes) && message.nodes.every(isTableTextNode);
+          isValidSearchVersion(message.searchVersion) &&
+          Array.isArray(message.nodes) &&
+          message.nodes.every(isTableTextNode);
 
         return hasValidNodes
           ? {
               type: 'textNodes',
               documentId: currentDocumentId,
+              searchVersion: message.searchVersion,
               nodes: message.nodes,
             }
           : { type: 'invalid' };
@@ -73,6 +86,7 @@ export const parseTableWebViewMessage = (
 
       case 'matches': {
         const hasValidMatches =
+          isValidSearchVersion(message.searchVersion) &&
           Array.isArray(message.matches) &&
           message.matches.every(isTableKeywordMatch);
 
@@ -80,6 +94,7 @@ export const parseTableWebViewMessage = (
           ? {
               type: 'matches',
               documentId: currentDocumentId,
+              searchVersion: message.searchVersion,
               matches: message.matches,
             }
           : { type: 'invalid' };
@@ -87,12 +102,15 @@ export const parseTableWebViewMessage = (
 
       case 'height': {
         const hasValidHeight =
-          Number.isFinite(message.height) && message.height > 0;
+          isValidSearchVersion(message.searchVersion) &&
+          Number.isFinite(message.height) &&
+          message.height > 0;
 
         return hasValidHeight
           ? {
               type: 'height',
               documentId: currentDocumentId,
+              searchVersion: message.searchVersion,
               height: Math.ceil(message.height) + 10,
             }
           : { type: 'invalid' };

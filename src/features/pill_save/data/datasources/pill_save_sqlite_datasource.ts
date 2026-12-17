@@ -164,6 +164,34 @@ export const pillSaveSqliteDataSource = {
     }
   },
 
+  // 다중 폴더 일괄 삭제 (단일 트랜잭션 처리, 기본 폴더 제외)
+  async deleteFolders(folderIds: number[]): Promise<boolean> {
+    try {
+      const uniqueIds = [...new Set(folderIds)];
+      if (uniqueIds.length === 0) {
+        return true;
+      }
+
+      const db = await getDatabase();
+      let changes = 0;
+
+      await runDatabaseTransaction(db, async () => {
+        for (const chunk of splitQueryValues(uniqueIds)) {
+          const result = await db.runAsync(
+            `DELETE FROM saved_pill_folders WHERE is_default = 0 AND id IN (${createPlaceholders(chunk.length)})`,
+            chunk,
+          );
+          changes += result.changes;
+        }
+      });
+
+      return changes === uniqueIds.length;
+    } catch (e) {
+      logDataSourceError('delete folders', e);
+      return false;
+    }
+  },
+
   // 특정 폴더 내 다중 알약 삭제
   async deleteMultiplePills(
     itemSeqs: string[],

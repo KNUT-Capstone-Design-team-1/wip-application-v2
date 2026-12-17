@@ -50,7 +50,6 @@ const FunctionalFoodDetailScreen = () => {
   const { data, classifications, isLoading } =
     useFunctionalFoodDetail(reportNumber);
   const productName = data?.PRDLST_NM;
-  const { setTitle, resetTitle } = useHeaderTitleStore();
   const handleStockInquiry = useCallback(() => {
     if (!data) return;
     openStockInquiryModal({
@@ -63,9 +62,10 @@ const FunctionalFoodDetailScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
+      const { setTitle, resetTitle } = useHeaderTitleStore.getState();
       if (productName) setTitle(productName);
-      return resetTitle;
-    }, [productName, setTitle, resetTitle]),
+      return () => resetTitle();
+    }, [productName]),
   );
 
   if (isLoading)

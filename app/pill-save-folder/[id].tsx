@@ -6,15 +6,15 @@ import { useCallback } from 'react';
 export default function FolderDetailRoute() {
   const { name } = useLocalSearchParams();
   const folderName = Array.isArray(name) ? name[0] : name;
-  const { setTitle, resetTitle } = useHeaderTitleStore();
 
   useFocusEffect(
     useCallback(() => {
+      const { setTitle, resetTitle } = useHeaderTitleStore.getState();
       if (folderName) {
         setTitle(folderName);
       }
       return () => resetTitle();
-    }, [folderName, resetTitle, setTitle]),
+    }, [folderName]),
   );
 
   return <PillSaveFolderDetail />;

@@ -1,5 +1,5 @@
-import { useCallback } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaseText } from '@components/common/BaseText';
@@ -13,17 +13,19 @@ import CategoryChipList from '../components/organisms/CategoryChipList';
 import StackedSearchBar from '../components/organisms/StackedSearchBar';
 import FunctionalFoodListItem from '../components/molecules/FunctionalFoodListItem';
 import FoodSafetyKoreaFloatingButton from '../components/atoms/FoodSafetyKoreaFloatingButton';
+import { FlashList } from '@shopify/flash-list';
+
+const LIST_KEY_EXTRACTOR = (item: IHealthFunctionalFoodRawMaterial) =>
+  item.PRDLST_REPORT_NO;
 
 const FunctionalFoodSearchScreen = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const {
-    nameKeyword,
-    setNameKeyword,
-    manufacturer,
+    onChangeNameKeyword,
+    onChangeManufacturer,
     selectedCategory,
-    setManufacturer,
     items,
     totalCount,
     isLoading,
@@ -77,13 +79,20 @@ const FunctionalFoodSearchScreen = () => {
     );
   }, [isLoading]);
 
+  const isEmpty = items.length === 0;
+  const contentContainerStyle = useMemo(
+    () => [
+      { paddingBottom: px(100) + insets.bottom },
+      isEmpty && styles.emptyContainer,
+    ],
+    [insets.bottom, isEmpty],
+  );
+
   return (
     <View style={styles.container}>
       <StackedSearchBar
-        nameKeyword={nameKeyword}
-        onChangeName={setNameKeyword}
-        manufacturer={manufacturer}
-        onChangeManufacturer={setManufacturer}
+        onChangeNameKeyword={onChangeNameKeyword}
+        onChangeManufacturer={onChangeManufacturer}
         onSubmit={onSubmitSearch}
       />
 
@@ -110,21 +119,19 @@ const FunctionalFoodSearchScreen = () => {
           <ActivityIndicator size="large" color={COLOR.primary} />
         </View>
       ) : (
-        <FlatList
+        <FlashList
           style={styles.list}
           data={items}
           renderItem={renderItem}
-          keyExtractor={(item) => item.PRDLST_REPORT_NO}
+          keyExtractor={LIST_KEY_EXTRACTOR}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
           ListFooterComponent={renderFooter}
           ListEmptyComponent={renderEmpty}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerStyle={[
-            { paddingBottom: px(100) + insets.bottom },
-            items.length === 0 && styles.emptyContainer,
-          ]}
+          contentContainerStyle={contentContainerStyle}
+          drawDistance={600}
         />
       )}
 

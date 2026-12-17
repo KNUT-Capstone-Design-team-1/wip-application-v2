@@ -17,6 +17,8 @@ export const useDatabaseSync = (
   const tablesToUpdate = useAppInitStore((state) => state.tablesToUpdate);
 
   useEffect(() => {
+    if (status !== 'RUNNING' || !tablesToUpdate.length) return;
+
     // Cancellation belongs to this effect, not the next sync invocation.
     let cancelled = false;
     let queued = false;

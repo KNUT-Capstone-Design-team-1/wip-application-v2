@@ -12,7 +12,8 @@ import { TLocationCheckResult } from '@features/nearby_pharmacy/types/pharmacy_d
 export const locationService = {
   // 위치 권한 및 GPS 활성화 여부 확인
   async checkLocationAvailability(): Promise<TLocationCheckResult> {
-    const { status } = await locationRepository.requestForegroundPermissions();
+    const { status, canAskAgain } =
+      await locationRepository.requestForegroundPermissions();
 
     const isPermissionDenied = status !== 'granted';
 
@@ -21,6 +22,7 @@ export const locationService = {
       return {
         success: false,
         reason: 'permission_denied',
+        canAskAgain,
       };
     }
 
@@ -46,11 +48,13 @@ export const locationService = {
     accuracy: Location.Accuracy,
     timeoutMs: number,
   ): Promise<Location.LocationObject | null> {
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
     try {
       const position = await Promise.race([
         locationRepository.getCurrentPosition({ accuracy }),
         new Promise<never>((_, reject) => {
-          setTimeout(() => {
+          timerId = setTimeout(() => {
             reject(new Error('Location timeout'));
           }, timeoutMs);
         }),
@@ -59,6 +63,10 @@ export const locationService = {
       return position;
     } catch {
       return null;
+    } finally {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+      }
     }
   },
 

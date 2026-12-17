@@ -90,7 +90,10 @@ export const useDetailFind = () => {
       queryRef.current = value;
       cancel();
       setQuery(value);
-      store.getState().setSearchQuery('');
+      // 입력을 비웠을 때만 즉시 하이라이트를 해제해 타이핑 중 전체 문단·표 리렌더 방지
+      if (!value.trim() && store.getState().searchQuery !== '') {
+        store.getState().setSearchQuery('');
+      }
     },
     [cancel, store, search],
   );

@@ -27,10 +27,22 @@ export const CLUSTER_LEAF_LIMIT = 100;
 export const MARKER_CLUSTER_SIZE = Math.round(px(32));
 export const MARKER_ANCHOR_UNSELECTED = { x: 0.5, y: 0.5 } as const;
 export const MARKER_ANCHOR_SELECTED = { x: 0.5, y: 1 } as const;
+export const MARKER_CENTER_OFFSET = { x: 0, y: 0 } as const;
 export const MARKER_Z_INDEX_SELECTED = 999;
 export const MARKER_Z_INDEX_CLUSTER = 10;
 export const MARKER_Z_INDEX_UNSELECTED = 1;
 export const MARKER_TRACKS_CHANGES_TIMEOUT_MS = 250;
+
+// MapView 카메라 줌 범위 상수 (매 렌더 객체 재생성 방지)
+export const MAP_CAMERA_ZOOM_RANGE = {
+  minCenterCoordinateDistance: 500,
+  maxCenterCoordinateDistance: 2000000,
+  animated: true,
+} as const;
+
+// onRegionChangeComplete 미세 변동 무시 임계값
+export const REGION_CHANGE_COORD_EPSILON = 0.00005;
+export const REGION_CHANGE_DELTA_RATIO_EPSILON = 0.01;
 
 // 마커 이미지 에셋
 export const MARKER_UNSELECTED_IMAGE = markerUnselected;

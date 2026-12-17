@@ -20,13 +20,9 @@ export const useMarkModal = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [currentGroup, setCurrentGroup] = useState(0);
 
-  const {
-    selectedMarkCode,
-    selectedMarkBase64,
-    selectedMarkTitle,
-    setSelectedMark,
-    resetSelectedMark,
-  } = useMarkStore();
+  const selectedMarkCode = useMarkStore((s) => s.selectedMarkCode);
+  const selectedMarkBase64 = useMarkStore((s) => s.selectedMarkBase64);
+  const selectedMarkTitle = useMarkStore((s) => s.selectedMarkTitle);
 
   // 모달 상태 초기화
   const resetModalState = useCallback(() => {
@@ -111,17 +107,14 @@ export const useMarkModal = () => {
   }, [searchText, loadInitialMarks]);
 
   // 마크 선택 핸들러
-  const handleMarkSelect = useCallback(
-    (mark: MarkData) => {
-      setSelectedMark(mark);
-    },
-    [setSelectedMark],
-  );
+  const handleMarkSelect = useCallback((mark: MarkData) => {
+    useMarkStore.getState().setSelectedMark(mark);
+  }, []);
 
   // 선택된 마크 삭제 핸들러
   const deleteSelectedMark = useCallback(() => {
-    resetSelectedMark();
-  }, [resetSelectedMark]);
+    useMarkStore.getState().resetSelectedMark();
+  }, []);
 
   // 페이지 변경 핸들러
   const handlePageChange = useCallback(
@@ -165,11 +158,9 @@ export const useMarkModal = () => {
   );
 
   // 현재 페이지에 표시할 마크 데이터 슬라이스
-  const getCurrentPageData = useCallback(() => {
+  const markDataList = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const endIndex = startIndex + ITEMS_PER_PAGE;
-
-    return allMarkData.slice(startIndex, endIndex);
+    return allMarkData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
   }, [allMarkData, currentPage]);
 
   // 총 페이지 수 계산
@@ -191,7 +182,7 @@ export const useMarkModal = () => {
     deleteSelectedMark,
     searchText,
     setSearchText,
-    markDataList: getCurrentPageData(),
+    markDataList,
     loading,
     error,
     handleSearch,

@@ -5,15 +5,14 @@ import MenuList from '../components/organisms/MenuList';
 import TakeGuide from '../components/organisms/TakeGuide';
 import { useAppTrackStore } from '@store/app_track_store';
 
-const HomeScreen: React.FC = () => {
-  const increaseAppLaunchCount = useAppTrackStore(
-    (state) => state.increaseAppLaunchCount,
-  );
+let hasTrackedAppLaunch = false;
 
-  // 앱 실행 횟수 증가
+const HomeScreen: React.FC = () => {
   useEffect(() => {
-    increaseAppLaunchCount();
-  }, [increaseAppLaunchCount]);
+    if (hasTrackedAppLaunch) return;
+    hasTrackedAppLaunch = true;
+    useAppTrackStore.getState().increaseAppLaunchCount();
+  }, []);
 
   return (
     <View style={styles.container}>

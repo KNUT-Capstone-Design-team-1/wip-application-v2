@@ -15,7 +15,6 @@ export const styles = StyleSheet.create({
     borderWidth: px(1),
     borderColor: COLOR_LINE['border'],
     borderRadius: px(10),
-    overflow: 'hidden', // 이미지가 borderRadius 밖으로 나가지 않도록
     backgroundColor: COLOR_BG['base'],
   },
   searchItemContents: {
@@ -58,5 +57,5 @@ export const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
-  image: { width: '100%', height: '100%' },
+  image: { width: '100%', height: '100%', borderRadius: px(9) },
 });

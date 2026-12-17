@@ -40,22 +40,24 @@ const MarkSection = () => {
         animationType="slide"
         onRequestClose={closeMarkModal}
       >
-        <MarkModal
-          onClose={closeMarkModal}
-          searchText={searchText}
-          setSearchText={setSearchText}
-          markDataList={markDataList}
-          loading={loading}
-          error={error}
-          handleSearch={handleSearch}
-          handleMarkSelect={handleMarkSelect}
-          loadInitialMarks={loadInitialMarks}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          currentGroup={currentGroup}
-          handlePageChange={handlePageChange}
-          handleGroupChange={handleGroupChange}
-        />
+        {modalState ? (
+          <MarkModal
+            onClose={closeMarkModal}
+            searchText={searchText}
+            setSearchText={setSearchText}
+            markDataList={markDataList}
+            loading={loading}
+            error={error}
+            handleSearch={handleSearch}
+            handleMarkSelect={handleMarkSelect}
+            loadInitialMarks={loadInitialMarks}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            currentGroup={currentGroup}
+            handlePageChange={handlePageChange}
+            handleGroupChange={handleGroupChange}
+          />
+        ) : null}
       </Modal>
 
       {/* 선택된 마크 미리보기 컴포넌트 */}

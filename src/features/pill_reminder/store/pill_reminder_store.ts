@@ -4,11 +4,14 @@ import { pillReminderService } from '@features/pill_reminder/services/pill_remin
 
 interface IPillReminderStore {
   reminders: IPillReminder[];
+  reminderCount: number;
   remindedItemSeqs: string[];
   isLoading: boolean;
   fetchReminders: () => Promise<void>;
+  fetchReminderCount: () => Promise<void>;
   fetchRemindedItemSeqs: (folderId?: number) => Promise<void>;
   deleteReminder: (id: number) => Promise<boolean>;
+  deleteReminders: (ids: number[]) => Promise<boolean>;
   deleteAllReminders: () => Promise<boolean>;
   toggleReminder: (id: number, isEnabled: boolean) => Promise<boolean>;
 }
@@ -16,6 +19,7 @@ interface IPillReminderStore {
 // 복용 알림 전역 상태 스토어
 export const usePillReminderStore = create<IPillReminderStore>((set, get) => ({
   reminders: [],
+  reminderCount: 0,
   remindedItemSeqs: [],
   isLoading: false,
 
@@ -25,9 +29,26 @@ export const usePillReminderStore = create<IPillReminderStore>((set, get) => ({
     try {
       const data = await pillReminderService.getReminders();
       const seqs = await pillReminderService.getRemindedItemSeqs();
-      set({ reminders: data, remindedItemSeqs: seqs, isLoading: false });
+      set({
+        reminders: data,
+        reminderCount: data.length,
+        remindedItemSeqs: seqs,
+        isLoading: false,
+      });
     } catch {
       set({ isLoading: false });
+    }
+  },
+
+  // 설정 화면 등에서 개수만 필요할 때 COUNT(*) 경량 쿼리로 동기화
+  fetchReminderCount: async () => {
+    try {
+      const count = await pillReminderService.getReminderCount();
+      if (get().reminderCount !== count) {
+        set({ reminderCount: count });
+      }
+    } catch {
+      // ignore
     }
   },
 
@@ -54,12 +75,25 @@ export const usePillReminderStore = create<IPillReminderStore>((set, get) => ({
     }
   },
 
+  // 복용 알림 다중 일괄 삭제 (DB 일괄 삭제·OS 재스케줄 1회 후 목록 1회 동기화)
+  deleteReminders: async (ids: number[]) => {
+    try {
+      const success = await pillReminderService.deleteReminders(ids);
+      if (success) {
+        await get().fetchReminders();
+      }
+      return success;
+    } catch {
+      return false;
+    }
+  },
+
   // 모든 복용 알림 전체 삭제 (해제)
   deleteAllReminders: async () => {
     try {
       const success = await pillReminderService.deleteAllReminders();
       if (success) {
-        await get().fetchReminders();
+        set({ reminders: [], reminderCount: 0, remindedItemSeqs: [] });
       }
       return success;
     } catch {

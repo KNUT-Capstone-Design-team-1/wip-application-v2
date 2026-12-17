@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 import {
   AppState,
   AppStateStatus,
@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 
 // 모듈 레벨 단일 타이머 및 구독자 관리 (중복 interval 방지 및 단일 타이머 보장)
-type TimeListener = (date: Date) => void;
+type TimeListener = () => void;
 
 const listeners = new Set<TimeListener>();
 
@@ -35,7 +35,7 @@ const notifyListeners = (date: Date, force = false) => {
 
   currentDate = date;
   for (const listener of listeners) {
-    listener(date);
+    listener();
   }
 };
 
@@ -66,40 +66,47 @@ const handleAppStateChange = (nextAppState: AppStateStatus) => {
   }
 };
 
-// 1분 단위 타이머 및 앱 foreground 복귀 시 갱신되는 현재 시각을 제공하는 커스텀 훅
-export const usePharmacyCurrentTime = (): Date => {
-  const [time, setTime] = useState<Date>(() => currentDate);
+const subscribeActive = (listener: TimeListener) => {
+  const now = new Date();
+  if (!isSameMinute(currentDate, now)) {
+    currentDate = now;
+  }
 
-  useEffect(() => {
-    const listener: TimeListener = (newTime) => {
-      setTime(newTime);
-    };
+  listeners.add(listener);
 
-    listeners.add(listener);
+  // 첫 번째 구독자가 등록될 때 단 1개의 타이머 및 AppState 리스너 시작
+  if (listeners.size === 1) {
+    startTimer();
+    appStateSubscription = AppState.addEventListener(
+      'change',
+      handleAppStateChange,
+    );
+  }
 
-    // 첫 번째 구독자가 등록될 때 단 1개의 타이머 및 AppState 리스너 시작
-    if (listeners.size === 1) {
-      currentDate = new Date();
-      startTimer();
-      appStateSubscription = AppState.addEventListener(
-        'change',
-        handleAppStateChange,
-      );
-    }
+  return () => {
+    listeners.delete(listener);
 
-    return () => {
-      listeners.delete(listener);
-
-      // 모든 구독자가 해제될 때 타이머 및 AppState 리스너 완전 정리
-      if (listeners.size === 0) {
-        stopTimer();
-        if (appStateSubscription) {
-          appStateSubscription.remove();
-          appStateSubscription = null;
-        }
+    // 모든 구독자가 해제될 때 타이머 및 AppState 리스너 완전 정리
+    if (listeners.size === 0) {
+      stopTimer();
+      if (appStateSubscription) {
+        appStateSubscription.remove();
+        appStateSubscription = null;
       }
-    };
-  }, []);
+    }
+  };
+};
 
-  return time;
+const noopSubscribe = () => () => {};
+
+const getSnapshot = () => currentDate;
+
+// 1분 단위 타이머 및 앱 foreground 복귀 시 갱신되는 현재 시각 구독 훅
+// enabled=false일 때는 리스너/타이머를 등록하지 않아 불필요한 매분 리렌더를 원천 차단한다(F-12).
+export const usePharmacyCurrentTime = (enabled = true): Date => {
+  return useSyncExternalStore(
+    enabled ? subscribeActive : noopSubscribe,
+    getSnapshot,
+    getSnapshot,
+  );
 };

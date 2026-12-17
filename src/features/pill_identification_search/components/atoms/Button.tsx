@@ -1,9 +1,9 @@
 import React from 'react';
 import { BaseText } from '@components/common/BaseText';
-import TouchableScale from 'react-native-touchable-scale';
 import { COLOR } from '@constants/color';
 import { IButtonProps } from '@features/pill_identification_search/types';
 import { styles } from '../../styles/atoms/Button';
+import { Pressable } from 'react-native';
 
 // 식별 검색 공용 버튼 컴포넌트 (Atom)
 const Button = ({
@@ -14,13 +14,13 @@ const Button = ({
   pressHandler,
 }: IButtonProps) => {
   return (
-    <TouchableScale
-      activeScale={0.95}
-      pressInTension={150}
-      pressInFriction={150}
-      pressOutTension={0}
+    <Pressable
       onPress={pressHandler}
-      style={[styles.button, { width: width, backgroundColor: background }]}
+      style={({ pressed }) => [
+        styles.button,
+        { width: width, backgroundColor: background },
+        pressed && { transform: [{ scale: 0.95 }], opacity: 0.9 },
+      ]}
     >
       <BaseText
         style={[styles.label, { color: color }]}
@@ -29,7 +29,7 @@ const Button = ({
       >
         {label}
       </BaseText>
-    </TouchableScale>
+    </Pressable>
   );
 };
 

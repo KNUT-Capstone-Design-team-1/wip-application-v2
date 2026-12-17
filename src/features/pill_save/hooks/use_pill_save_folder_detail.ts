@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { pillSaveService } from '@features/pill_save/services/pill_save_service';
 import { IPillSaveData } from '@features/pill_save/types/pill_save_type';
 import { useToast } from '@hooks/use_toast';
@@ -7,8 +8,8 @@ import { useCommonModalStore } from '@store/common_modal_store';
 // 특정 폴더 내부의 알약 목록 관리 및 다중 선택(이동/복사/삭제) 로직 커스텀 훅 (Presentation Layer)
 export const usePillSaveFolderDetail = (folderId: number) => {
   const [pillSaveData, setPillSaveData] = useState<IPillSaveData[]>([]);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loadedFolderId, setLoadedFolderId] = useState<number | null>(null);
+  const requestIdRef = useRef(0);
 
   const [isEditing, setIsEditing] = useState(false);
   const [selectedSeqs, setSelectedSeqs] = useState<string[]>([]);
@@ -18,38 +19,39 @@ export const usePillSaveFolderDetail = (folderId: number) => {
 
   const { showToast } = useToast();
 
-  const currentKey = isNaN(folderId) ? null : `${folderId}:${reloadKey}`;
-
-  // 폴더 ID 변경 또는 재조회 요청 시 알약 목록 불러오기
-  useEffect(() => {
+  // 폴더 내 알약 목록 조회 (최신 요청만 반영해 경쟁 상태 방지)
+  const loadPills = useCallback(async () => {
     if (isNaN(folderId)) {
       return;
     }
 
-    let cancelled = false;
-    const requestKey = `${folderId}:${reloadKey}`;
+    const currentRequest = ++requestIdRef.current;
 
-    const fetchPills = async () => {
-      try {
-        const data = await pillSaveService.getPillsByFolder(folderId);
-        if (!cancelled) {
-          setPillSaveData(data);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadedKey(requestKey);
-        }
+    try {
+      const data = await pillSaveService.getPillsByFolder(folderId);
+      if (requestIdRef.current === currentRequest) {
+        setPillSaveData(data);
       }
-    };
+    } finally {
+      if (requestIdRef.current === currentRequest) {
+        setLoadedFolderId(folderId);
+      }
+    }
+  }, [folderId]);
 
-    fetchPills();
+  // 화면 포커스(상세 화면에서 저장 폴더 수정 후 뒤로가기 복귀 포함)마다 알약 목록 동기화
+  useFocusEffect(
+    useCallback(() => {
+      void loadPills();
 
-    return () => {
-      cancelled = true;
-    };
-  }, [folderId, reloadKey]);
+      return () => {
+        requestIdRef.current += 1;
+      };
+    }, [loadPills]),
+  );
 
-  const loading = currentKey !== null && loadedKey !== currentKey;
+  // 같은 폴더 내 재조회(포커스 복귀·이동/복사)는 소프트 리프레시로 FlashList 깜빡임 방지
+  const loading = !isNaN(folderId) && loadedFolderId !== folderId;
 
   // 편집 모드 켜기/끄기 토글
   const toggleEdit = useCallback(() => {
@@ -122,8 +124,8 @@ export const usePillSaveFolderDetail = (folderId: number) => {
     setIsModalVisible(false);
     setIsEditing(false);
     setSelectedSeqs([]);
-    setReloadKey((prev) => prev + 1);
-  }, []);
+    void loadPills();
+  }, [loadPills]);
 
   // 선택된 알약들 일괄 삭제 처리 핸들러
   const handleMultipleDelete = useCallback(() => {

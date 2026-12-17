@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useEffect } from 'react';
+import React, { memo, useCallback, useRef, useEffect } from 'react';
 import { View, Image, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import {
@@ -6,11 +6,14 @@ import {
   BannerAdSize,
   NativeAsset,
   NativeAssetType,
+  NativeAdRequestOptions,
+  useNativeAd,
 } from 'react-native-google-mobile-ads';
-import { useNativeAd } from '../hooks/useNativeAd';
 import { NativeAdSkeleton } from './NativeAdSkeleton';
 import { GlobalBannerAd } from './GlobalBannerAd';
 import { AD_UNITS } from '../constants/ad_units';
+import { ADS_KEYWORDS } from '../constants/keyword';
+import { useAdMobInitialized } from '../utils/config';
 import { styles } from '@features/ads/styles/components/GlobalNativeAd';
 import { BaseText } from '@components/common/BaseText';
 import { px } from '@utils/responsive';
@@ -20,21 +23,42 @@ import { COLOR } from '@constants/color';
 // AdMob 공식 네이티브 광고 유효 기간 (60분)
 const AD_TTL_MS = 60 * 60 * 1000;
 
+// 공식 useNativeAd 내부 useDeepCompareEffect / signature 안정화를 위해 모듈 상수로 고정
+const NATIVE_AD_REQUEST_OPTIONS: NativeAdRequestOptions = {
+  keywords: ADS_KEYWORDS,
+  requestNonPersonalizedAdsOnly: true,
+};
+
 interface GlobalNativeAdProps {
   banner?: boolean;
   useFocusLifecycle?: boolean;
 }
 
-export const GlobalNativeAd = ({
+const GlobalNativeAdComponent = ({
   banner = false,
   useFocusLifecycle = false,
 }: GlobalNativeAdProps) => {
-  const { nativeAd, status, load } = useNativeAd({ autoLoad: true });
+  const isAdMobReady = useAdMobInitialized();
+  // 공식 useNativeAd는 adUnitId === null일 때만 요청을 생략하므로 web/빈 문자열을 null로 정규화한다.
+  const adUnitId =
+    Platform.OS === 'web' || !AD_UNITS.NATIVE ? null : AD_UNITS.NATIVE;
+
+  const { nativeAd, status, retry } = useNativeAd({
+    adUnitId,
+    requestOptions: NATIVE_AD_REQUEST_OPTIONS,
+    autoLoad: isAdMobReady,
+  });
   const adHeight = px(90, 100);
   const lastLoadedTimeRef = useRef<number>(0);
 
-  const isLoaded = status === 'loaded' && !!nativeAd;
+  const isLoaded = status === 'loaded';
   const isError = status === 'error' || status === 'no-fill';
+  const isErrorRef = useRef(isError);
+
+  // isError를 ref로 격리해 오프라인 상태에서 useFocusEffect 무한 재시도 루프를 차단한다.
+  useEffect(() => {
+    isErrorRef.current = isError;
+  }, [isError]);
 
   // 광고 로드 완료 시점 기록
   useEffect(() => {
@@ -43,25 +67,25 @@ export const GlobalNativeAd = ({
     }
   }, [isLoaded]);
 
-  // 바텀 탭 등 화면 복귀 시 60분 만료 여부만 체크하여 갱신 (화면 이탈 시에는 광고를 파괴하지 않고 보존)
+  // 바텀 탭 등 화면 복귀 시 60분 만료 여부 및 이전 실패 상태만 체크하여 갱신
   useFocusEffect(
     useCallback(() => {
-      if (!useFocusLifecycle) return;
+      if (!useFocusLifecycle || !isAdMobReady || !adUnitId) return;
 
       const now = Date.now();
       const hasLoadedBefore = lastLoadedTimeRef.current > 0;
       const isExpired =
         hasLoadedBefore && now - lastLoadedTimeRef.current >= AD_TTL_MS;
 
-      // 60분이 지난 만료된 광고이거나 로드 실패 상태인 경우에만 새로 로드
-      if (isExpired || isError) {
+      // 60분이 지난 만료된 광고이거나 로드 실패 상태인 경우에만 재요청
+      if (isExpired || isErrorRef.current) {
         lastLoadedTimeRef.current = now;
-        load();
+        retry();
       }
-    }, [useFocusLifecycle, isError, load]),
+    }, [useFocusLifecycle, isAdMobReady, adUnitId, retry]),
   );
 
-  if (Platform.OS === 'web' || !AD_UNITS.NATIVE) {
+  if (!adUnitId) {
     return null;
   }
 
@@ -86,8 +110,8 @@ export const GlobalNativeAd = ({
     );
   }
 
-  // 첫 로드 전이거나 광고 인스턴스가 없을 때만 스켈레톤 표시 (갱신 중에는 기존 광고 유지하여 깜빡임 방지)
-  if (!isLoaded || !nativeAd) {
+  // 첫 로드 전이거나 광고 인스턴스가 없을 때만 스켈레톤 표시 (Layout Jump 방지)
+  if (status !== 'loaded') {
     return (
       <View style={styles.container}>
         <NativeAdSkeleton height={adHeight} />
@@ -207,3 +231,6 @@ export const GlobalNativeAd = ({
     </View>
   );
 };
+
+export const GlobalNativeAd = memo(GlobalNativeAdComponent);
+GlobalNativeAd.displayName = 'GlobalNativeAd';

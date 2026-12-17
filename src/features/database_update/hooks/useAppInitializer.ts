@@ -15,7 +15,7 @@ export const useAppInitializer = () => {
 
   const currentTableIndexRef = useRef(0);
 
-  useAppLifecycle(setUpdateProgress);
+  useAppLifecycle(isInitializing, setUpdateProgress);
   useAppBoot(setUpdateProgress, setIsInitializing);
   useDatabaseSync(currentTableIndexRef, setUpdateProgress, setIsInitializing);
 

@@ -15,14 +15,15 @@ export const useSetting = () => {
     (state) => state.resetRecentViewed,
   );
 
-  const { reminders, fetchReminders, deleteAllReminders } =
-    usePillReminderStore();
+  const reminderCount = usePillReminderStore((s) => s.reminderCount);
+  const { fetchReminderCount, deleteAllReminders } =
+    usePillReminderStore.getState();
 
-  // 화면 진입 시 복용 알림 최신 데이터 동기화
+  // 화면 진입 시 복용 알림 개수만 경량 COUNT(*) 쿼리로 동기화
   useFocusEffect(
     useCallback(() => {
-      fetchReminders();
-    }, [fetchReminders]),
+      void fetchReminderCount();
+    }, [fetchReminderCount]),
   );
 
   // 최근 조회한 알약 삭제
@@ -54,7 +55,6 @@ export const useSetting = () => {
 
   // 모든 복용 알림 전체 삭제 (확인 모달 후 토스트 알림)
   const clearAllReminders = useCallback(async () => {
-    const reminderCount = reminders.length;
     const hasNoReminders = reminderCount === 0;
 
     if (hasNoReminders) {
@@ -87,7 +87,7 @@ export const useSetting = () => {
         }
       },
     });
-  }, [reminders.length, deleteAllReminders]);
+  }, [reminderCount, deleteAllReminders]);
 
   // 실시간 알림 개수가 반영된 설정 목록 계산
   const settingList = useMemo<ISettingListType[]>(() => {
@@ -97,13 +97,13 @@ export const useSetting = () => {
       if (isReminderItem) {
         return {
           ...item,
-          value: `${reminders.length}개`,
+          value: `${reminderCount}개`,
         };
       }
 
       return item;
     });
-  }, [reminders.length]);
+  }, [reminderCount]);
 
   // 설정 항목 클릭 핸들러
   const handleSettingClick = useCallback(

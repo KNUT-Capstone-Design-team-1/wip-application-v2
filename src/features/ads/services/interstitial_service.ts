@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { InterstitialAd, AdEventType } from 'react-native-google-mobile-ads';
 import { AD_UNITS } from '../constants/ad_units';
 import logger from '@utils/logger';
@@ -6,11 +7,41 @@ import { useAppTrackStore } from '@store/app_track_store';
 
 export type AdType = 'IMAGE_SEARCH' | 'DEFAULT';
 
+const IOS_DISMISS_DELAY_MS = 150;
+const MAX_RETRY_COUNT = 3;
+const BASE_RETRY_DELAY_MS = 10_000;
+const DEV_RETRY_DELAY_MS = 3_600_000;
+
 let ad: InterstitialAd | null = null;
+let adUnsubscribers: (() => void)[] = [];
 let loaded = false;
 let isShowing = false;
+let retryCount = 0;
 let closeListeners: (() => void)[] = [];
 let preShowTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+const clearRetryTimer = () => {
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+};
+
+// 이전 InterstitialAd 인스턴스의 이벤트 리스너를 모두 해제해 네이티브 리스너 누수를 방지한다.
+const cleanupAd = () => {
+  clearRetryTimer();
+  const unsubs = adUnsubscribers;
+  adUnsubscribers = [];
+  unsubs.forEach((unsubscribe) => {
+    try {
+      unsubscribe();
+    } catch {
+      // ignore
+    }
+  });
+  ad = null;
+};
 
 const flushCloseListeners = () => {
   if (preShowTimeoutTimer) {
@@ -20,8 +51,11 @@ const flushCloseListeners = () => {
   const listeners = [...closeListeners];
   closeListeners = [];
 
-  // 150ms 지연을 주어 iOS UIKit 모달 닫힘 애니메이션 완료 후 실행 (Navigation Race Condition 방지)
-  setTimeout(() => {
+  if (listeners.length === 0) {
+    return;
+  }
+
+  const runListeners = () => {
     listeners.forEach((listener) => {
       try {
         listener();
@@ -29,26 +63,36 @@ const flushCloseListeners = () => {
         logger.error(`Error in ad close listener: ${err}`);
       }
     });
-  }, 150);
+  };
+
+  // SE-14 대응: iOS UIKit 모달 닫힘 애니메이션 충돌 방지를 위해 iOS만 150ms 유지, Android는 0ms 즉시 실행
+  if (Platform.OS === 'ios') {
+    setTimeout(runListeners, IOS_DISMISS_DELAY_MS);
+  } else {
+    runListeners();
+  }
 };
 
 const createAndLoadAd = () => {
   if (!AD_UNITS.INTERSTITIAL) return;
 
+  cleanupAd();
   loaded = false;
 
-  ad = InterstitialAd.createForAdRequest(AD_UNITS.INTERSTITIAL, {
+  const nextAd = InterstitialAd.createForAdRequest(AD_UNITS.INTERSTITIAL, {
     keywords: ADS_KEYWORDS,
     requestNonPersonalizedAdsOnly: true,
   });
+  ad = nextAd;
 
-  ad.addAdEventListener(AdEventType.LOADED, () => {
+  const unsubLoaded = nextAd.addAdEventListener(AdEventType.LOADED, () => {
+    if (ad !== nextAd) return;
     loaded = true;
+    retryCount = 0;
   });
 
-  ad.addAdEventListener(AdEventType.OPENED, () => {});
-
-  ad.addAdEventListener(AdEventType.ERROR, (error) => {
+  const unsubError = nextAd.addAdEventListener(AdEventType.ERROR, (error) => {
+    if (ad !== nextAd) return;
     logger.error(`Interstitial Ad Error: ${error}`);
     loaded = false;
     isShowing = false;
@@ -56,23 +100,38 @@ const createAndLoadAd = () => {
     // 에러 발생 시 대기 중인 리스너 실행하여 블로킹 해제
     flushCloseListeners();
 
-    // 개발 환경에서는 터미널 연속 에러 방지를 위해 1시간 후 재시도, 운영에서는 10초 후 재시도
-    const retryTime = __DEV__ ? 3600000 : 10000;
-    setTimeout(() => createAndLoadAd(), retryTime);
+    // 오프라인/No-Fill 상태에서 영구 재귀 요청을 막기 위해 최대 재시도 횟수 + 지수 백오프 적용
+    if (retryCount >= MAX_RETRY_COUNT) {
+      return;
+    }
+
+    const retryDelay = __DEV__
+      ? DEV_RETRY_DELAY_MS
+      : BASE_RETRY_DELAY_MS * Math.pow(2, retryCount);
+    retryCount += 1;
+
+    clearRetryTimer();
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      createAndLoadAd();
+    }, retryDelay);
   });
 
-  ad.addAdEventListener(AdEventType.CLOSED, () => {
+  const unsubClosed = nextAd.addAdEventListener(AdEventType.CLOSED, () => {
+    if (ad !== nextAd) return;
     loaded = false;
     isShowing = false;
+    retryCount = 0;
 
-    // 닫힘 이벤트 수신 시 리스너 실행 (150ms iOS dismissal delay 내포)
+    // 닫힘 이벤트 수신 시 리스너 실행 (iOS 150ms / Android 0ms)
     flushCloseListeners();
 
     // 닫힌 후 새 인스턴스로 다음 광고 미리 로드
     createAndLoadAd();
   });
 
-  ad.load();
+  adUnsubscribers = [unsubLoaded, unsubError, unsubClosed];
+  nextAd.load();
 };
 
 const shouldShowAdForType = (type: AdType): boolean => {
@@ -90,21 +149,36 @@ const shouldShowAdForType = (type: AdType): boolean => {
 
 export const interstitialService = {
   init(): void {
+    retryCount = 0;
     createAndLoadAd();
   },
 
   load(): void {
     if (!loaded && !isShowing) {
+      retryCount = 0;
       createAndLoadAd();
     }
   },
 
   reload(): void {
+    retryCount = 0;
     createAndLoadAd();
   },
 
   isLoaded(): boolean {
     return loaded;
+  },
+
+  destroy(): void {
+    if (preShowTimeoutTimer) {
+      clearTimeout(preShowTimeoutTimer);
+      preShowTimeoutTimer = null;
+    }
+    cleanupAd();
+    loaded = false;
+    isShowing = false;
+    retryCount = 0;
+    closeListeners = [];
   },
 
   /**
@@ -121,6 +195,11 @@ export const interstitialService = {
     if (!loaded || !ad || isShowing) {
       logger.warn('Interstitial Ad is not loaded or already showing.');
       onClose?.();
+      // 이전 재시도 상한 소진으로 대기 중이었다면 다음 진입 시 로드를 1회 복구 시도한다.
+      if (!loaded && !isShowing && !retryTimer) {
+        retryCount = 0;
+        createAndLoadAd();
+      }
       return;
     }
 
@@ -138,6 +217,7 @@ export const interstitialService = {
       isShowing = false;
       loaded = false;
       flushCloseListeners();
+      retryCount = 0;
       createAndLoadAd();
     }, 2500);
 
@@ -153,6 +233,7 @@ export const interstitialService = {
       isShowing = false;
       loaded = false;
       flushCloseListeners();
+      retryCount = 0;
       createAndLoadAd();
     }
   },
