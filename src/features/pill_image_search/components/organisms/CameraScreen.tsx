@@ -17,7 +17,6 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, Mask, Rect as SvgRect } from 'react-native-svg';
 import { Camera, type CameraRef } from 'react-native-vision-camera';
 import { useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -28,14 +27,19 @@ import { useCameraConfig } from '../../hooks/useCameraConfig';
 import { useCameraCapture } from '../../hooks/useCameraCapture';
 import { useCameraControls } from '../../hooks/useCameraControls';
 import { usePillImageActions } from '../../hooks/usePillImageActions';
+import {
+  calculateCoverCropBounds,
+  normalizePhotoSizeForViewfinder,
+  resolveCameraQualityWarning,
+} from '../../utils/cameraCropUtils';
 import { isRecoverableCameraError } from '../../utils/cameraZoomUtils';
+import { GuideWarningChip } from '../atoms/GuideWarningChip';
+import { SpotlightDimOverlay } from '../atoms/SpotlightDimOverlay';
 import { CameraTopBar } from '../molecules/CameraTopBar';
 import { CameraZoomControl } from '../molecules/CameraZoomControl';
 import { CameraFocusRing } from '../molecules/CameraFocusRing';
 import { CameraCaptureBar } from '../molecules/CameraCaptureBar';
 import { styles } from '../../styles/organisms/CameraScreen';
-
-const CROP_GUIDE_RADIUS = px(14);
 
 /**
  * A안 풀스크린 카메라 촬영 화면
@@ -49,8 +53,14 @@ const CameraScreen = () => {
   const { showToast } = useToast();
   const cameraRef = useRef<CameraRef | null>(null);
 
-  const { device, photoOutput, getGuideWidth, onConfigured } =
-    useCameraConfig();
+  const {
+    device,
+    photoOutput,
+    resolvedSize,
+    getGuideRatio,
+    getGuideWidth,
+    onConfigured,
+  } = useCameraConfig();
   const { handleCameraCapture } = usePillImageActions();
   const {
     displayZoom,
@@ -116,11 +126,8 @@ const CameraScreen = () => {
     [router, showToast],
   );
 
-  const rawGuideWidth = getGuideWidth();
-  const guideRatio =
-    typeof rawGuideWidth === 'string' && rawGuideWidth.endsWith('%')
-      ? parseFloat(rawGuideWidth) / 100
-      : 0.5;
+  const rawGuideWidth = getGuideWidth(viewfinderSize);
+  const guideRatio = getGuideRatio(viewfinderSize);
   const cropSide = viewfinderSize
     ? Math.min(viewfinderSize.width * guideRatio, viewfinderSize.height * 0.72)
     : 0;
@@ -134,6 +141,41 @@ const CameraScreen = () => {
         : null,
     [cropSide, cropX, cropY, viewfinderSize],
   );
+
+  const expectedCropPx = useMemo(() => {
+    if (!resolvedSize || !viewfinderSize || !guideRect) {
+      return null;
+    }
+    const normalizedPhoto = normalizePhotoSizeForViewfinder(
+      resolvedSize,
+      viewfinderSize,
+    );
+    const bounds = calculateCoverCropBounds(
+      normalizedPhoto,
+      viewfinderSize,
+      guideRect,
+    );
+    return Math.min(bounds.width, bounds.height);
+  }, [guideRect, resolvedSize, viewfinderSize]);
+
+  const cameraQualityWarning = resolveCameraQualityWarning(
+    expectedCropPx,
+    displayZoom,
+  );
+  const cameraWarningMessage =
+    cameraQualityWarning === 'low_resolution'
+      ? '카메라 해상도가 낮아 인식률이 떨어질 수 있어요.'
+      : cameraQualityWarning === 'high_zoom'
+        ? '고배율 줌은 화질이 낮아질 수 있어요 · 가까이 촬영해 주세요.'
+        : null;
+  // 2줄 줄바꿈 시에도 하단 CameraZoomControl과 겹치지 않도록 뷰파인더 하단 여백(px(108)) 안쪽으로 클램핑
+  const cameraWarningChipTop =
+    viewfinderSize && cropSide > 0
+      ? Math.min(
+          cropY + cropSide + px(12),
+          Math.max(px(8), viewfinderSize.height - px(108)),
+        )
+      : undefined;
 
   const { capturePhoto, isProcessing } = useCameraCapture({
     photoOutput,
@@ -161,6 +203,12 @@ const CameraScreen = () => {
     );
   }, []);
 
+  const cameraOutputs = useMemo(() => [photoOutput], [photoOutput]);
+  const composedGesture = useMemo(
+    () => Gesture.Simultaneous(pinchGesture, tapGesture),
+    [pinchGesture, tapGesture],
+  );
+
   if (!device) {
     return null;
   }
@@ -174,18 +222,16 @@ const CameraScreen = () => {
 
       {/* 풀스크린 뷰파인더 + 제스처 영역 */}
       <View style={styles.viewfinderWrapper}>
-        <GestureDetector
-          gesture={Gesture.Simultaneous(pinchGesture, tapGesture)}
-        >
+        <GestureDetector gesture={composedGesture}>
           <View style={styles.guideOverlay} onLayout={handleViewfinderLayout}>
             <Camera
               ref={cameraRef}
               style={StyleSheet.absoluteFill}
               device={device}
               isActive={isFocused}
-              outputs={[photoOutput]}
+              outputs={cameraOutputs}
               resizeMode="cover"
-              implementationMode="compatible"
+              implementationMode="performance"
               torchMode={cameraTorchMode}
               enableNativeTapToFocusGesture={false}
               onConfigured={handleCameraConfigured}
@@ -195,44 +241,14 @@ const CameraScreen = () => {
               pointerEvents="none"
             />
 
-            {/* 스포트라이트 딤 오버레이 (크롭 영역 바깥만 반투명 마스킹) */}
+            {/* 스포트라이트 딤 오버레이 (4방향 View 패널로 SVG Mask 합성 비용 제거) */}
             {viewfinderSize && cropSide > 0 && (
-              <Svg
-                width={viewfinderSize.width}
-                height={viewfinderSize.height}
-                style={StyleSheet.absoluteFill}
-                pointerEvents="none"
-              >
-                <Defs>
-                  <Mask id="camera-crop-hole">
-                    <SvgRect
-                      x={0}
-                      y={0}
-                      width={viewfinderSize.width}
-                      height={viewfinderSize.height}
-                      fill="#fff"
-                    />
-                    <SvgRect
-                      x={cropX}
-                      y={cropY}
-                      width={cropSide}
-                      height={cropSide}
-                      rx={CROP_GUIDE_RADIUS}
-                      ry={CROP_GUIDE_RADIUS}
-                      fill="#000"
-                    />
-                  </Mask>
-                </Defs>
-                <SvgRect
-                  x={0}
-                  y={0}
-                  width={viewfinderSize.width}
-                  height={viewfinderSize.height}
-                  fill="#000"
-                  fillOpacity={0.38}
-                  mask="url(#camera-crop-hole)"
-                />
-              </Svg>
+              <SpotlightDimOverlay
+                cutoutX={cropX}
+                cutoutY={cropY}
+                cutoutSize={cropSide}
+                opacity={0.38}
+              />
             )}
 
             {/* 중앙 촬영 규격 가이드 코너 프레임 */}
@@ -250,6 +266,15 @@ const CameraScreen = () => {
               <View style={[styles.guideCorner, styles.bottomLeft]} />
               <View style={[styles.guideCorner, styles.bottomRight]} />
             </View>
+
+            {/* 저해상도 기기 / 고배율 디지털 줌 경고 Chip */}
+            {cameraWarningMessage && (
+              <GuideWarningChip
+                message={cameraWarningMessage}
+                top={cameraWarningChipTop}
+                testID="camera-quality-warning-chip"
+              />
+            )}
 
             {/* 탭 투 포커스 링 */}
             <CameraFocusRing point={focusPoint} focusKey={focusKey} />

@@ -7,19 +7,34 @@ import type {
 } from 'react-native-vision-camera';
 import { useCameraControls } from '../src/features/pill_image_search/hooks/useCameraControls';
 
+const gestureHandlers: {
+  pinchOnBegin?: () => void;
+  pinchOnUpdate?: (e: { scale: number }) => void;
+  pinchOnEnd?: () => void;
+} = {};
+
 jest.mock('react-native-gesture-handler', () => {
-  const chainable = () => {
+  const chainable = (kind: 'pinch' | 'tap') => {
     const api: Record<string, unknown> = {
-      onBegin: () => api,
-      onUpdate: () => api,
-      onEnd: () => api,
+      onBegin: (cb: () => void) => {
+        if (kind === 'pinch') gestureHandlers.pinchOnBegin = cb;
+        return api;
+      },
+      onUpdate: (cb: (e: { scale: number }) => void) => {
+        if (kind === 'pinch') gestureHandlers.pinchOnUpdate = cb;
+        return api;
+      },
+      onEnd: (cb: () => void) => {
+        if (kind === 'pinch') gestureHandlers.pinchOnEnd = cb;
+        return api;
+      },
     };
     return api;
   };
   return {
     Gesture: {
-      Pinch: chainable,
-      Tap: chainable,
+      Pinch: () => chainable('pinch'),
+      Tap: () => chainable('tap'),
     },
   };
 });
@@ -60,50 +75,28 @@ jest.mock('react-native-worklets', () => ({
 }));
 
 describe('useCameraControls', () => {
-  let nowMs = 1000;
-  let nextRafId = 1;
-  let rafCallbacks: Map<number, FrameRequestCallback>;
-  let cancelRafSpy: jest.SpyInstance;
-
   beforeEach(() => {
-    nowMs = 1000;
-    nextRafId = 1;
-    rafCallbacks = new Map();
-
-    jest.spyOn(Date, 'now').mockImplementation(() => nowMs);
-    jest
-      .spyOn(global, 'requestAnimationFrame')
-      .mockImplementation((cb: FrameRequestCallback) => {
-        const id = nextRafId++;
-        rafCallbacks.set(id, cb);
-        return id;
-      });
-    cancelRafSpy = jest
-      .spyOn(global, 'cancelAnimationFrame')
-      .mockImplementation((id: number) => {
-        rafCallbacks.delete(id);
-      });
+    gestureHandlers.pinchOnBegin = undefined;
+    gestureHandlers.pinchOnUpdate = undefined;
+    gestureHandlers.pinchOnEnd = undefined;
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  const flushNextFrame = (advanceMs: number) => {
-    nowMs += advanceMs;
-    const entries = Array.from(rafCallbacks.entries());
-    rafCallbacks.clear();
-    entries.forEach(([, cb]) => cb(nowMs));
-  };
-
   const createMockSetup = () => {
     const setZoom = jest.fn().mockResolvedValue(undefined);
+    const startZoomAnimation = jest.fn().mockResolvedValue(undefined);
+    const cancelZoomAnimation = jest.fn().mockResolvedValue(undefined);
     const focusTo = jest.fn().mockResolvedValue(undefined);
     const controller = {
       zoom: 1,
       minZoom: 1,
       maxZoom: 5,
       setZoom,
+      startZoomAnimation,
+      cancelZoomAnimation,
     } as unknown as CameraController;
     const device = {
       minZoom: 1,
@@ -117,11 +110,20 @@ describe('useCameraControls', () => {
         focusTo,
       } as unknown as CameraRef,
     };
-    return { controller, device, cameraRef, setZoom, focusTo };
+    return {
+      controller,
+      device,
+      cameraRef,
+      setZoom,
+      startZoomAnimation,
+      cancelZoomAnimation,
+      focusTo,
+    };
   };
 
   it('keeps cameraTorchMode undefined and ignores zoom/torch actions before session starts', () => {
-    const { device, cameraRef, setZoom } = createMockSetup();
+    const { device, cameraRef, setZoom, startZoomAnimation } =
+      createMockSetup();
     const { result } = renderHook(() =>
       useCameraControls({ cameraRef, device, isFocused: true }),
     );
@@ -135,12 +137,13 @@ describe('useCameraControls', () => {
     });
 
     expect(setZoom).not.toHaveBeenCalled();
-    expect(rafCallbacks.size).toBe(0);
+    expect(startZoomAnimation).not.toHaveBeenCalled();
     expect(result.current.cameraTorchMode).toBeUndefined();
   });
 
-  it('animates zoom incrementally via rAF setZoom after session starts', () => {
-    const { device, cameraRef, setZoom } = createMockSetup();
+  it('delegates zoom preset transition to native startZoomAnimation without JS rAF loop', () => {
+    const { device, cameraRef, setZoom, startZoomAnimation } =
+      createMockSetup();
     const { result } = renderHook(() =>
       useCameraControls({ cameraRef, device, isFocused: true }),
     );
@@ -153,30 +156,22 @@ describe('useCameraControls', () => {
       result.current.handleZoomPreset(2);
     });
 
-    expect(rafCallbacks.size).toBe(1);
-
-    act(() => {
-      flushNextFrame(110);
-    });
-
-    expect(setZoom).toHaveBeenCalledTimes(1);
-    const midZoom = setZoom.mock.calls[0][0];
-    expect(midZoom).toBeGreaterThan(1);
-    expect(midZoom).toBeLessThan(2);
-    expect(rafCallbacks.size).toBe(1);
-
-    act(() => {
-      flushNextFrame(110);
-    });
-
-    expect(setZoom).toHaveBeenCalledTimes(2);
-    expect(setZoom.mock.calls[1][0]).toBe(2);
+    expect(startZoomAnimation).toHaveBeenCalledTimes(1);
+    expect(startZoomAnimation).toHaveBeenCalledWith(2, expect.any(Number));
+    expect(setZoom).not.toHaveBeenCalled();
     expect(result.current.displayZoom).toBe(2);
-    expect(rafCallbacks.size).toBe(0);
+
+    // 동일 배율 재선택 시 startZoomAnimation 대신 setZoom 즉시 반영
+    act(() => {
+      result.current.handleZoomPreset(2);
+    });
+    expect(startZoomAnimation).toHaveBeenCalledTimes(1);
+    expect(setZoom).toHaveBeenCalledWith(2);
   });
 
-  it('cancels active rAF zoom animation and resets torch state when session stops', () => {
-    const { device, cameraRef, setZoom } = createMockSetup();
+  it('cancels native zoom animation and resets torch state when session stops', () => {
+    const { device, cameraRef, startZoomAnimation, cancelZoomAnimation } =
+      createMockSetup();
     const { result } = renderHook(() =>
       useCameraControls({ cameraRef, device, isFocused: true }),
     );
@@ -192,21 +187,51 @@ describe('useCameraControls', () => {
     act(() => {
       result.current.handleZoomPreset(3);
     });
-    act(() => {
-      flushNextFrame(50);
-    });
-    expect(setZoom).toHaveBeenCalledTimes(1);
-    expect(rafCallbacks.size).toBe(1);
+    expect(startZoomAnimation).toHaveBeenCalledTimes(1);
 
     act(() => {
       result.current.handleSessionStopped();
     });
 
-    expect(cancelRafSpy).toHaveBeenCalled();
-    expect(rafCallbacks.size).toBe(0);
+    expect(cancelZoomAnimation).toHaveBeenCalledTimes(1);
     expect(result.current.cameraTorchMode).toBeUndefined();
     expect(result.current.torchMode).toBe('off');
+  });
+
+  it('throttles tiny pinch zoom deltas and cancels active preset zoom on pinch begin', () => {
+    const { device, cameraRef, setZoom, cancelZoomAnimation } =
+      createMockSetup();
+    const { result } = renderHook(() =>
+      useCameraControls({ cameraRef, device, isFocused: true }),
+    );
+
+    act(() => {
+      result.current.handleSessionStarted();
+    });
+
+    act(() => {
+      gestureHandlers.pinchOnBegin?.();
+      // 0.015 미만 미세 변화는 브리지 호출 생략
+      gestureHandlers.pinchOnUpdate?.({ scale: 1.005 });
+    });
+
+    expect(cancelZoomAnimation).toHaveBeenCalledTimes(1);
+    expect(setZoom).not.toHaveBeenCalled();
+
+    act(() => {
+      gestureHandlers.pinchOnUpdate?.({ scale: 1.5 });
+    });
+
     expect(setZoom).toHaveBeenCalledTimes(1);
+    expect(setZoom).toHaveBeenCalledWith(1.5);
+    expect(result.current.displayZoom).toBe(1.5);
+
+    act(() => {
+      gestureHandlers.pinchOnEnd?.();
+    });
+
+    expect(setZoom).toHaveBeenCalledTimes(2);
+    expect(setZoom).toHaveBeenLastCalledWith(1.5);
   });
 
   it('transitions cameraTorchMode from undefined to on and off when toggled during active session', () => {

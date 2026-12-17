@@ -72,8 +72,18 @@ jest.mock('lucide-react-native', () => {
   const { View } = jest.requireActual('react-native');
   return {
     X: () => <View testID="icon-x" />,
+    TriangleAlert: () => <View testID="icon-alert" />,
   };
 });
+
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) =>
+    fn(...args),
+}));
+
+jest.mock('expo-image', () => ({
+  useImage: jest.fn(() => null),
+}));
 
 jest.mock('@components/common/CustomImage', () => {
   const { View } = jest.requireActual('react-native');
@@ -87,17 +97,6 @@ jest.mock('@components/common/CustomImage', () => {
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 16, left: 0 }),
 }));
-
-jest.mock('react-native-svg', () => {
-  const { View } = jest.requireActual('react-native');
-  return {
-    __esModule: true,
-    default: ({ children }: any) => <View>{children}</View>,
-    Defs: ({ children }: any) => <View>{children}</View>,
-    Mask: ({ children }: any) => <View>{children}</View>,
-    Rect: () => <View />,
-  };
-});
 
 const gestureMocks: {
   onPinchStart?: () => void;
@@ -281,6 +280,8 @@ describe('ImageCropModal', () => {
       format: 'jpeg',
       compress: 0.9,
     });
+    // sourceSize가 알려진 비회전 크롭은 1회 renderAsync 단일 패스로 완료
+    expect(mockRenderAsync).toHaveBeenCalledTimes(1);
 
     expect(getByText('뒷면 사진 자르기')).toBeTruthy();
     expect(getByText('2 / 2')).toBeTruthy();
@@ -340,6 +341,8 @@ describe('ImageCropModal', () => {
         height: expectedSide,
       }),
     );
+    // sourceSize가 알려진 회전 크롭은 origRef 생략으로 2회 renderAsync(회전 + 크롭/리사이즈)만 수행
+    expect(mockRenderAsync).toHaveBeenCalledTimes(2);
   });
 
   it('preserves 2x zoomed scale across two-finger 90-degree rotation', async () => {
@@ -384,7 +387,7 @@ describe('ImageCropModal', () => {
     );
   });
 
-  it('shows low-resolution guidance for <256px images without upscaling', async () => {
+  it('shows low-resolution chip for <512px images without upscaling and warns on 512~767px or over-zoomed crops', async () => {
     mockRenderAsync.mockResolvedValue({
       width: 200,
       height: 200,
@@ -392,7 +395,9 @@ describe('ImageCropModal', () => {
       release: mockRelease,
     });
 
-    const { getByText } = render(<ImageCropModal />);
+    const { getByText, getByTestId, queryByTestId } = render(
+      <ImageCropModal />,
+    );
 
     act(() => {
       useImageCropModalStore
@@ -402,6 +407,16 @@ describe('ImageCropModal', () => {
         ]);
     });
 
+    // stageSize 측정 전에는 위치 점프 방지를 위해 Chip을 렌더링하지 않음
+    expect(queryByTestId('crop-quality-warning-chip')).toBeNull();
+
+    act(() => {
+      fireEvent(getByTestId('crop-stage-area'), 'layout', {
+        nativeEvent: { layout: { width: 390, height: 560 } },
+      });
+    });
+
+    expect(getByTestId('crop-quality-warning-chip')).toBeTruthy();
     expect(
       getByText('저해상도 이미지는 확대가 제한되며 인식률이 낮을 수 있어요.'),
     ).toBeTruthy();
@@ -415,6 +430,38 @@ describe('ImageCropModal', () => {
     });
     expect(mockRotate).not.toHaveBeenCalled();
     expect(mockResize).not.toHaveBeenCalled();
+
+    // 512~767px 구간 원본은 확대 가능하지만 768px 미만 경고 Chip 표시
+    act(() => {
+      useImageCropModalStore
+        .getState()
+        .openCropQueue([
+          { uri: 'file://mid.jpg', side: 'front', width: 640, height: 640 },
+        ]);
+    });
+    expect(getByTestId('crop-quality-warning-chip')).toBeTruthy();
+    expect(getByText('해상도가 낮아 인식률이 떨어질 수 있어요.')).toBeTruthy();
+
+    // 고해상도(3024x4032) 원본은 기본 상태에서 경고 없음 -> 4.5x 확대(672px < 768px) 시 과도한 확대 Chip 표시
+    act(() => {
+      useImageCropModalStore.getState().openCropQueue([
+        {
+          uri: 'file://high.jpg',
+          side: 'front',
+          width: 3024,
+          height: 4032,
+        },
+      ]);
+    });
+    expect(queryByTestId('crop-quality-warning-chip')).toBeNull();
+
+    act(() => {
+      gestureMocks.onPinchStart?.();
+      gestureMocks.onPinchUpdate?.({ scale: 4.5 });
+      gestureMocks.onPinchEnd?.();
+    });
+    expect(getByTestId('crop-quality-warning-chip')).toBeTruthy();
+    expect(getByText('과도한 확대로 인식률이 낮아질 수 있어요.')).toBeTruthy();
   });
 
   it('zooms via one-finger zoom (double-tap then vertical drag) and resets rotation+scale on double-tap', async () => {

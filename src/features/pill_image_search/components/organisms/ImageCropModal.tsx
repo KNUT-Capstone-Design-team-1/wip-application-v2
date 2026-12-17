@@ -19,7 +19,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, Mask, Rect as SvgRect } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
+import { useImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import { Image } from '@components/common/CustomImage';
@@ -28,6 +29,8 @@ import { COLOR } from '@constants/color';
 import { useToast } from '@hooks/use_toast';
 import logger from '@utils/logger';
 import { fontPx, px } from '@utils/responsive';
+import { GuideWarningChip } from '../atoms/GuideWarningChip';
+import { SpotlightDimOverlay } from '../atoms/SpotlightDimOverlay';
 import { useImageCropModalStore } from '../../store/image_crop_modal_store';
 import { usePillImageActions } from '../../hooks/usePillImageActions';
 import {
@@ -38,6 +41,8 @@ import {
   getGestureTimestampMs,
   getMinScaleForAngle,
   normalizeSignedAngle,
+  resolveCropQualityWarning,
+  type CropQualityWarning,
   type FreeAngleCropSpec,
 } from '../../utils/imageCropMath';
 import {
@@ -46,10 +51,14 @@ import {
 } from '../../utils/imageCropProcessor';
 import { styles } from '../../styles/organisms/ImageCropModal';
 
-const CROP_GUIDE_RADIUS = px(12);
 const DOUBLE_TAP_WINDOW_MS = 320;
 const DOUBLE_TAP_MAX_DIST_SQ = 44 * 44;
 const ROTATION_DEADZONE_DEG = 3;
+// 48MP 원본 GPU 텍스처 적재를 방지하면서 3~5배 확대 시에도 각인 선명도를 유지하는 프리뷰 상한
+const PREVIEW_IMAGE_LOAD_OPTIONS = {
+  maxWidth: 2048,
+  maxHeight: 2048,
+};
 
 interface CropStageProps {
   uri: string;
@@ -81,6 +90,19 @@ const CropStage: React.FC<CropStageProps> = ({
   const metrics = useMemo(
     () => calculateCropMetrics(imageWidth, imageHeight, cropSize),
     [cropSize, imageHeight, imageWidth],
+  );
+  const previewImage = useImage(uri, PREVIEW_IMAGE_LOAD_OPTIONS);
+  const [qualityWarning, setQualityWarning] = useState<CropQualityWarning>(() =>
+    resolveCropQualityWarning(metrics.imgMinSide, 1),
+  );
+
+  // 제스처 종료 시점에만 768px 권장 해상도 미만 여부를 갱신해 60fps 제스처 성능 유지
+  const syncQualityWarning = useCallback(
+    (nextScale: number) => {
+      const next = resolveCropQualityWarning(metrics.imgMinSide, nextScale);
+      setQualityWarning((prev) => (prev === next ? prev : next));
+    },
+    [metrics.imgMinSide],
   );
 
   const rotation = useSharedValue(0);
@@ -140,6 +162,7 @@ const CropStage: React.FC<CropStageProps> = ({
         translateY.set(withSpring(clamped.translateY));
         savedTranslateX.set(clamped.translateX);
         savedTranslateY.set(clamped.translateY);
+        scheduleOnRN(syncQualityWarning, clampedScale);
       })
       .onFinalize(() => {
         gridOpacity.set(withTiming(0, { duration: 220 }));
@@ -210,6 +233,7 @@ const CropStage: React.FC<CropStageProps> = ({
         translateY.set(withSpring(clamped.translateY));
         savedTranslateX.set(clamped.translateX);
         savedTranslateY.set(clamped.translateY);
+        scheduleOnRN(syncQualityWarning, clampedScale);
       })
       .onFinalize(() => {
         gridOpacity.set(withTiming(0, { duration: 220 }));
@@ -315,6 +339,7 @@ const CropStage: React.FC<CropStageProps> = ({
           savedTranslateY.set(clamped.translateY);
           isOneFingerZooming.set(false);
           lastTapTime.set(0);
+          scheduleOnRN(syncQualityWarning, clampedScale);
         } else {
           savedTranslateX.set(translateX.get());
           savedTranslateY.set(translateY.get());
@@ -348,6 +373,7 @@ const CropStage: React.FC<CropStageProps> = ({
           savedTranslateX.set(0);
           savedTranslateY.set(0);
           lastTapTime.set(0);
+          scheduleOnRN(syncQualityWarning, 1);
         } else {
           lastTapTime.set(now);
           lastTapX.set(e.x);
@@ -380,6 +406,7 @@ const CropStage: React.FC<CropStageProps> = ({
     savedTranslateX,
     savedTranslateY,
     scale,
+    syncQualityWarning,
     translateX,
     translateY,
   ]);
@@ -399,6 +426,21 @@ const CropStage: React.FC<CropStageProps> = ({
 
   const maskHoleX = stageSize ? (stageSize.width - cropSize) / 2 : 0;
   const maskHoleY = stageSize ? (stageSize.height - cropSize) / 2 : 0;
+  const warningChipTop = stageSize
+    ? Math.min(
+        maskHoleY + cropSize + px(12),
+        Math.max(px(8), stageSize.height - px(52)),
+      )
+    : undefined;
+
+  const warningMessage =
+    qualityWarning === 'low_source'
+      ? metrics.isLowResolution
+        ? '저해상도 이미지는 확대가 제한되며 인식률이 낮을 수 있어요.'
+        : '해상도가 낮아 인식률이 떨어질 수 있어요.'
+      : qualityWarning === 'over_zoomed'
+        ? '과도한 확대로 인식률이 낮아질 수 있어요.'
+        : null;
 
   const handleConfirmPress = () => {
     const cropSpec = computeFreeAngleCropSpec(metrics, cropSize, {
@@ -413,10 +455,15 @@ const CropStage: React.FC<CropStageProps> = ({
   return (
     <>
       <GestureDetector gesture={composedGesture}>
-        <View style={styles.stageArea} onLayout={onStageLayout}>
+        <View
+          style={styles.stageArea}
+          onLayout={onStageLayout}
+          testID="crop-stage-area"
+        >
           <Animated.View style={[styles.imageWrapper, animatedImageStyle]}>
             <Image
-              source={{ uri }}
+              source={previewImage ?? { uri }}
+              allowDownscaling={!previewImage}
               style={{
                 width: metrics.baseRenderedWidth,
                 height: metrics.baseRenderedHeight,
@@ -426,42 +473,12 @@ const CropStage: React.FC<CropStageProps> = ({
           </Animated.View>
 
           {stageSize && (
-            <Svg
-              width={stageSize.width}
-              height={stageSize.height}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            >
-              <Defs>
-                <Mask id="image-crop-mask">
-                  <SvgRect
-                    x={0}
-                    y={0}
-                    width={stageSize.width}
-                    height={stageSize.height}
-                    fill="#fff"
-                  />
-                  <SvgRect
-                    x={maskHoleX}
-                    y={maskHoleY}
-                    width={cropSize}
-                    height={cropSize}
-                    rx={CROP_GUIDE_RADIUS}
-                    ry={CROP_GUIDE_RADIUS}
-                    fill="#000"
-                  />
-                </Mask>
-              </Defs>
-              <SvgRect
-                x={0}
-                y={0}
-                width={stageSize.width}
-                height={stageSize.height}
-                fill="#000"
-                fillOpacity={0.58}
-                mask="url(#image-crop-mask)"
-              />
-            </Svg>
+            <SpotlightDimOverlay
+              cutoutX={maskHoleX}
+              cutoutY={maskHoleY}
+              cutoutSize={cropSize}
+              opacity={0.58}
+            />
           )}
 
           {/* 노란색 코너 L-브래킷 가이드 + 조작 중 삼분할 보조선 */}
@@ -487,6 +504,14 @@ const CropStage: React.FC<CropStageProps> = ({
             <View style={[styles.cropCorner, styles.bottomLeft]} />
             <View style={[styles.cropCorner, styles.bottomRight]} />
           </View>
+
+          {stageSize && warningMessage && (
+            <GuideWarningChip
+              message={warningMessage}
+              top={warningChipTop}
+              testID="crop-quality-warning-chip"
+            />
+          )}
         </View>
       </GestureDetector>
 
@@ -499,11 +524,6 @@ const CropStage: React.FC<CropStageProps> = ({
         <BaseText size={13} weight="medium" style={styles.guideCaption}>
           두 손가락으로 회전·확대하거나 프레임에 맞춰 이동해 주세요
         </BaseText>
-        {metrics.isLowResolution && (
-          <BaseText size={12} weight="medium" style={styles.lowResWarning}>
-            저해상도 이미지는 확대가 제한되며 인식률이 낮을 수 있어요.
-          </BaseText>
-        )}
         <View style={styles.buttonRow}>
           <Pressable
             onPress={onCancel}
@@ -644,6 +664,7 @@ const ImageCropModal = () => {
         const outputUri = await cropAndNormalizeImage({
           uri: currentItem.uri,
           cropSpec,
+          sourceSize: imageSize ?? undefined,
         });
         handleCropComplete(currentItem.side, outputUri);
         advanceCropQueue();
@@ -657,14 +678,22 @@ const ImageCropModal = () => {
         setIsSaving(false);
       }
     },
-    [advanceCropQueue, currentItem, handleCropComplete, isSaving, showToast],
+    [
+      advanceCropQueue,
+      currentItem,
+      handleCropComplete,
+      imageSize,
+      isSaving,
+      showToast,
+    ],
   );
 
   const cropSize = useMemo(() => {
     if (stageSize) {
       return Math.max(
         180,
-        Math.min(stageSize.width - px(32), stageSize.height - px(32), px(420)),
+        // 가이드라인 하단 경고 Chip 배치 공간을 상·하 균등 확보
+        Math.min(stageSize.width - px(32), stageSize.height - px(88), px(420)),
       );
     }
     return Math.max(

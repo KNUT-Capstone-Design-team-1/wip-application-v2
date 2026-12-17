@@ -2,9 +2,11 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type RefObject,
 } from 'react';
+import { Platform } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -16,12 +18,15 @@ import type {
 } from 'react-native-vision-camera';
 import {
   clampCameraZoom,
-  easeOutCubic,
   getSupportedZoomPresets,
 } from '../utils/cameraZoomUtils';
 
 const PRACTICAL_MAX_ZOOM = 5;
-const ZOOM_ANIMATION_MS = 220;
+// VisionCamera v5 startZoomAnimation의 rate 단위가 OS별로 다름:
+// Android는 ValueAnimator duration(ms), iOS는 AVFoundation ramp rate(초당 2배수 속도)
+const ANDROID_ZOOM_ANIMATION_MS = 220;
+const IOS_ZOOM_RAMP_RATE = 6;
+const MIN_PINCH_ZOOM_DELTA = 0.015;
 
 interface UseCameraControlsParams {
   cameraRef: RefObject<CameraRef | null>;
@@ -35,8 +40,8 @@ export interface FocusPoint {
 }
 
 /**
- * VisionCamera v5 명령형 CameraController 기반 줌(핀치 + rAF 프리셋), 탭 투 포커스, 토치 제어 훅.
- * worklets 미설치 환경을 지원하기 위해 `<Camera zoom={...} />` 바인딩 대신 세션 활성 이후 controller.setZoom을 호출합니다.
+ * VisionCamera v5 명령형 CameraController 기반 줌(핀치 + 네이티브 startZoomAnimation 프리셋), 탭 투 포커스, 토치 제어 훅.
+ * react-native-vision-camera-worklets 미설치 환경을 지원하면서도 JS rAF 루프와 과도한 displayZoom 리렌더를 제거합니다.
  */
 export const useCameraControls = ({
   cameraRef,
@@ -45,14 +50,12 @@ export const useCameraControls = ({
 }: UseCameraControlsParams) => {
   const zoomShared = useSharedValue(1);
   const startZoom = useSharedValue(1);
+  const lastAppliedZoom = useSharedValue(1);
 
+  const activeControllerRef = useRef<CameraController | null>(null);
   const [activeController, setActiveController] =
     useState<CameraController | null>(null);
   const [hasToggledTorch, setHasToggledTorch] = useState(false);
-  const [presetRequest, setPresetRequest] = useState<{
-    target: number;
-    seq: number;
-  } | null>(null);
   const [zoomBounds, setZoomBounds] = useState<{
     min: number;
     max: number;
@@ -96,6 +99,7 @@ export const useCameraControls = ({
 
   const handleSessionStarted = useCallback(() => {
     const controller = cameraRef.current?.controller ?? null;
+    activeControllerRef.current = controller;
     setActiveController(controller);
 
     if (controller) {
@@ -110,76 +114,55 @@ export const useCameraControls = ({
         PRACTICAL_MAX_ZOOM,
       );
       zoomShared.set(initialZoom);
-      setDisplayZoom(Number(initialZoom.toFixed(1)));
+      lastAppliedZoom.set(initialZoom);
+      const rounded = Number(initialZoom.toFixed(1));
+      setDisplayZoom((prev) => (prev === rounded ? prev : rounded));
     }
-  }, [cameraRef, device, zoomShared]);
+  }, [cameraRef, device, lastAppliedZoom, zoomShared]);
 
   const handleSessionStopped = useCallback(() => {
+    activeControllerRef.current?.cancelZoomAnimation().catch(() => {});
+    activeControllerRef.current = null;
     setActiveController(null);
-    setPresetRequest(null);
     setTorchEnabled(false);
     setHasToggledTorch(false);
   }, []);
 
+  const cancelPresetZoomAnimation = useCallback(() => {
+    if (!effectiveController) return;
+    effectiveController.cancelZoomAnimation().catch(() => {});
+  }, [effectiveController]);
+
   const handleZoomPreset = useCallback(
     (targetZoom: number) => {
       if (!effectiveController) return;
-      setPresetRequest((prev) => ({
-        target: targetZoom,
-        seq: (prev?.seq ?? 0) + 1,
-      }));
-    },
-    [effectiveController],
-  );
 
-  useEffect(() => {
-    if (!presetRequest || !effectiveController) return;
-
-    const from = zoomShared.get();
-    const to = clampCameraZoom(
-      presetRequest.target,
-      effectiveController.minZoom,
-      effectiveController.maxZoom,
-      PRACTICAL_MAX_ZOOM,
-    );
-
-    let rafId: number | null = null;
-    let cancelled = false;
-    const startTime = Date.now();
-
-    const step = () => {
-      if (cancelled) return;
-
-      const isImmediate = Math.abs(to - from) < 0.001;
-      const progress = isImmediate
-        ? 1
-        : Math.min(1, (Date.now() - startTime) / ZOOM_ANIMATION_MS);
-      const next = from + (to - from) * easeOutCubic(progress);
-      const clampedNext = clampCameraZoom(
-        next,
+      const to = clampCameraZoom(
+        targetZoom,
         effectiveController.minZoom,
         effectiveController.maxZoom,
         PRACTICAL_MAX_ZOOM,
       );
+      const from = zoomShared.get();
 
-      zoomShared.set(clampedNext);
-      effectiveController.setZoom(clampedNext).catch(() => {});
-      setDisplayZoom(Number(clampedNext.toFixed(1)));
+      zoomShared.set(to);
+      lastAppliedZoom.set(to);
+      const rounded = Number(to.toFixed(1));
+      setDisplayZoom((prev) => (prev === rounded ? prev : rounded));
 
-      if (progress < 1) {
-        rafId = requestAnimationFrame(step);
+      if (Math.abs(to - from) < 0.001) {
+        effectiveController.setZoom(to).catch(() => {});
+        return;
       }
-    };
 
-    rafId = requestAnimationFrame(step);
-
-    return () => {
-      cancelled = true;
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-      }
-    };
-  }, [effectiveController, presetRequest, zoomShared]);
+      const rate =
+        Platform.OS === 'android'
+          ? ANDROID_ZOOM_ANIMATION_MS
+          : IOS_ZOOM_RAMP_RATE;
+      effectiveController.startZoomAnimation(to, rate).catch(() => {});
+    },
+    [effectiveController, lastAppliedZoom, zoomShared],
+  );
 
   const applyPinchZoom = useCallback(
     (nextZoom: number) => {
@@ -191,7 +174,8 @@ export const useCameraControls = ({
         PRACTICAL_MAX_ZOOM,
       );
       effectiveController.setZoom(clamped).catch(() => {});
-      setDisplayZoom(Number(clamped.toFixed(1)));
+      const rounded = Number(clamped.toFixed(1));
+      setDisplayZoom((prev) => (prev === rounded ? prev : rounded));
     },
     [effectiveController],
   );
@@ -235,7 +219,7 @@ export const useCameraControls = ({
       Gesture.Pinch()
         .onBegin(() => {
           startZoom.set(zoomShared.get());
-          scheduleOnRN(setPresetRequest, null);
+          scheduleOnRN(cancelPresetZoomAnimation);
         })
         .onUpdate((e) => {
           const next = Math.min(
@@ -243,12 +227,25 @@ export const useCameraControls = ({
             Math.max(minZoom, startZoom.get() * e.scale),
           );
           zoomShared.set(next);
-          scheduleOnRN(applyPinchZoom, next);
+          if (Math.abs(next - lastAppliedZoom.get()) >= MIN_PINCH_ZOOM_DELTA) {
+            lastAppliedZoom.set(next);
+            scheduleOnRN(applyPinchZoom, next);
+          }
         })
         .onEnd(() => {
-          scheduleOnRN(setDisplayZoom, Number(zoomShared.get().toFixed(1)));
+          const finalZoom = zoomShared.get();
+          lastAppliedZoom.set(finalZoom);
+          scheduleOnRN(applyPinchZoom, finalZoom);
         }),
-    [applyPinchZoom, cappedMaxZoom, minZoom, startZoom, zoomShared],
+    [
+      applyPinchZoom,
+      cancelPresetZoomAnimation,
+      cappedMaxZoom,
+      lastAppliedZoom,
+      minZoom,
+      startZoom,
+      zoomShared,
+    ],
   );
 
   const tapGesture = useMemo(

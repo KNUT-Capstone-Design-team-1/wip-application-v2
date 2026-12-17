@@ -130,10 +130,6 @@ export const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.85)',
     textAlign: 'center',
   },
-  lowResWarning: {
-    color: COLOR['guide'],
-    textAlign: 'center',
-  },
   buttonRow: {
     flexDirection: 'row',
     gap: px(10),

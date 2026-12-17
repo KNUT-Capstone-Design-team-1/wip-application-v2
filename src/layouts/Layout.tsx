@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 import SearchHeader from './header/SearchHeader';
@@ -27,7 +28,8 @@ const Layout = () => {
         options={{
           headerShown: false,
           contentStyle: { paddingTop: 0 },
-          animation: 'slide_from_bottom',
+          // Android SurfaceView(performance)의 slide_from_bottom 잔상 방지를 위해 Android만 fade 적용
+          animation: Platform.OS === 'android' ? 'fade' : 'slide_from_bottom',
         }}
       />
       <Stack.Screen

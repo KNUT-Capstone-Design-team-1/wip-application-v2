@@ -1,7 +1,10 @@
 /// <reference types="jest" />
 import {
   calculateCoverCropBounds,
+  calculateOpticalGuideRatio,
   calculateResizeDimensions,
+  normalizePhotoSizeForViewfinder,
+  resolveCameraQualityWarning,
 } from '../src/features/pill_image_search/utils/cameraCropUtils';
 
 describe('cameraCropUtils', () => {
@@ -95,5 +98,78 @@ describe('cameraCropUtils', () => {
       width: 1536,
       height: 1536,
     });
+  });
+
+  it('compensates guide ratio for resizeMode="cover" aspect crop and clamps to [0.5, 0.7]', () => {
+    const portraitViewfinder = { width: 390, height: 700 };
+
+    expect(
+      normalizePhotoSizeForViewfinder(
+        { width: 4032, height: 3024 },
+        portraitViewfinder,
+      ),
+    ).toEqual({ width: 3024, height: 4032 });
+
+    // 12MP(4032x3024): 50%에서도 약 1123px >= 768px 이므로 기본 0.5 유지
+    expect(
+      calculateOpticalGuideRatio(
+        { width: 4032, height: 3024 },
+        portraitViewfinder,
+      ),
+    ).toBe(0.5);
+
+    // 2560x1920: 단순 50%면 cover 크롭 시 약 713px < 768px -> 비율을 ~0.54로 자동 확장
+    const ratio2560 = calculateOpticalGuideRatio(
+      { width: 2560, height: 1920 },
+      portraitViewfinder,
+    );
+    expect(ratio2560).toBeGreaterThan(0.5);
+    expect(ratio2560).toBeLessThan(0.7);
+
+    // 2560x1920 + 393x700(Pixel 7/iPhone 15 폭): 정수 반올림(53%) 시 762px 오탐이 생기던 경계 케이스도 정확 비율로 >= 768px 확보
+    const narrowPortraitViewfinder = { width: 393, height: 700 };
+    const ratio2560Narrow = calculateOpticalGuideRatio(
+      { width: 2560, height: 1920 },
+      narrowPortraitViewfinder,
+    );
+    const cropSideNarrow = narrowPortraitViewfinder.width * ratio2560Narrow;
+    const narrowBounds = calculateCoverCropBounds(
+      normalizePhotoSizeForViewfinder(
+        { width: 2560, height: 1920 },
+        narrowPortraitViewfinder,
+      ),
+      narrowPortraitViewfinder,
+      {
+        x: (narrowPortraitViewfinder.width - cropSideNarrow) / 2,
+        y: (narrowPortraitViewfinder.height - cropSideNarrow) / 2,
+        width: cropSideNarrow,
+        height: cropSideNarrow,
+      },
+    );
+    expect(
+      Math.min(narrowBounds.width, narrowBounds.height),
+    ).toBeGreaterThanOrEqual(768);
+    expect(
+      resolveCameraQualityWarning(
+        Math.min(narrowBounds.width, narrowBounds.height),
+        1,
+      ),
+    ).toBe('none');
+
+    // 1920x1080: 768px 확보에 71.8% 필요 -> 최대 상한 0.7로 클램핑
+    expect(
+      calculateOpticalGuideRatio(
+        { width: 1920, height: 1080 },
+        portraitViewfinder,
+      ),
+    ).toBe(0.7);
+  });
+
+  it('resolves camera quality warnings for low cropped resolution and high digital zoom', () => {
+    expect(resolveCameraQualityWarning(1107, 1)).toBe('none');
+    expect(resolveCameraQualityWarning(1107, 2)).toBe('none');
+    expect(resolveCameraQualityWarning(1107, 3)).toBe('high_zoom');
+    expect(resolveCameraQualityWarning(740, 1)).toBe('low_resolution');
+    expect(resolveCameraQualityWarning(740, 4)).toBe('low_resolution');
   });
 });

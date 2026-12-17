@@ -1,6 +1,9 @@
-export const MIN_CROP_PX = 256;
+export const MIN_CROP_PX = 512;
+export const RECOMMENDED_CROP_PX = 768;
 export const CROP_JPEG_COMPRESS = 0.9;
 export const ONE_FINGER_ZOOM_DOUBLE_DISTANCE = 150;
+
+export type CropQualityWarning = 'none' | 'low_source' | 'over_zoomed';
 
 export interface CropTransform {
   scale: number;
@@ -123,7 +126,7 @@ export const getGestureTimestampMs = (): number => {
 
 /**
  * 원본 이미지 크기와 크롭 프레임 크기에 따른 기본 cover 배율과 동적 최소/최대 줌 배율을 계산합니다.
- * 최소 크롭 해상도(MIN_CROP_PX = 256)를 보장하기 위해 maxScale을 동적으로 제한합니다.
+ * 최소 크롭 해상도(MIN_CROP_PX = 512)를 보장하기 위해 maxScale을 동적으로 제한합니다.
  */
 export const calculateCropMetrics = (
   imageWidth: number,
@@ -153,6 +156,33 @@ export const calculateCropMetrics = (
     maxScale,
     isLowResolution,
   };
+};
+
+/**
+ * 현재 확대 배율에서 크롭될 정사각형 한 변의 예상 픽셀 크기를 계산합니다.
+ */
+export const getProjectedCropPx = (
+  imgMinSide: number,
+  scale: number,
+): number => {
+  'worklet';
+  return Math.max(1, Math.round(imgMinSide / Math.max(1, scale)));
+};
+
+/**
+ * 원본 해상도와 현재 확대 배율을 기준으로 권장 최소 해상도(768px) 미만 경고 유형을 판정합니다.
+ */
+export const resolveCropQualityWarning = (
+  imgMinSide: number,
+  scale: number,
+): CropQualityWarning => {
+  if (imgMinSide < RECOMMENDED_CROP_PX) {
+    return 'low_source';
+  }
+  if (getProjectedCropPx(imgMinSide, scale) < RECOMMENDED_CROP_PX) {
+    return 'over_zoomed';
+  }
+  return 'none';
 };
 
 /**

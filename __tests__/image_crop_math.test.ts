@@ -2,12 +2,15 @@
 import {
   MIN_CROP_PX,
   ONE_FINGER_ZOOM_DOUBLE_DISTANCE,
+  RECOMMENDED_CROP_PX,
   calculateCropMetrics,
   calculateOneFingerZoomScale,
   clampPanForAngle,
   computeFreeAngleCropSpec,
   getMinScaleForAngle,
+  getProjectedCropPx,
   normalizeSignedAngle,
+  resolveCropQualityWarning,
   resolveRotatedPixelCropRect,
 } from '../src/features/pill_image_search/utils/imageCropMath';
 
@@ -29,7 +32,10 @@ describe('imageCropMath', () => {
     expect(getMinScaleForAngle(-45)).toBeCloseTo(Math.SQRT2);
   });
 
-  it('computes dynamic maxScale from MIN_CROP_PX and marks low-resolution images', () => {
+  it('computes dynamic maxScale from MIN_CROP_PX (512) and marks low-resolution images', () => {
+    expect(MIN_CROP_PX).toBe(512);
+    expect(RECOMMENDED_CROP_PX).toBe(768);
+
     const highRes = calculateCropMetrics(3024, 4032, 300);
     expect(highRes.minScale).toBe(1);
     expect(highRes.maxScale).toBeCloseTo(3024 / MIN_CROP_PX);
@@ -37,10 +43,21 @@ describe('imageCropMath', () => {
     expect(highRes.baseRenderedWidth).toBe(300);
     expect(highRes.baseRenderedHeight).toBe(400);
 
-    const lowRes = calculateCropMetrics(200, 200, 300);
+    const lowRes = calculateCropMetrics(400, 400, 300);
     expect(lowRes.minScale).toBe(1);
     expect(lowRes.maxScale).toBe(1);
     expect(lowRes.isLowResolution).toBe(true);
+  });
+
+  it('resolves two-tier 768px crop quality warnings for low-res sources and over-zoomed crops', () => {
+    expect(getProjectedCropPx(3024, 1)).toBe(3024);
+    expect(getProjectedCropPx(3024, 4.5)).toBe(672);
+
+    expect(resolveCropQualityWarning(3024, 1)).toBe('none');
+    expect(resolveCropQualityWarning(3024, 3)).toBe('none');
+    expect(resolveCropQualityWarning(3024, 4.5)).toBe('over_zoomed');
+    expect(resolveCropQualityWarning(640, 1)).toBe('low_source');
+    expect(resolveCropQualityWarning(400, 1)).toBe('low_source');
   });
 
   it('clamps pan offsets within rotated image local bounds', () => {

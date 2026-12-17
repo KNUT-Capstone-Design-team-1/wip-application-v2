@@ -1,3 +1,8 @@
+export const CAMERA_MIN_RECOMMENDED_CROP_PX = 768;
+export const CAMERA_HIGH_ZOOM_WARNING_THRESHOLD = 3;
+
+export type CameraQualityWarning = 'none' | 'low_resolution' | 'high_zoom';
+
 export interface Size2D {
   width: number;
   height: number;
@@ -103,4 +108,89 @@ export const calculateResizeDimensions = (
     width: Math.max(1, Math.round(cropWidth * ratio)),
     height: Math.max(1, Math.round(cropHeight * ratio)),
   };
+};
+
+/**
+ * 센서 기준 해상도(대부분 가로형)를 현재 뷰파인더 방향에 맞게 정규화합니다.
+ */
+export const normalizePhotoSizeForViewfinder = (
+  photoSize: Size2D,
+  viewfinderSize: Size2D | null,
+): Size2D => {
+  const shortSide = Math.max(1, Math.min(photoSize.width, photoSize.height));
+  const longSide = Math.max(1, Math.max(photoSize.width, photoSize.height));
+  const isLandscapeViewfinder =
+    viewfinderSize != null && viewfinderSize.width > viewfinderSize.height;
+
+  return isLandscapeViewfinder
+    ? { width: longSide, height: shortSide }
+    : { width: shortSide, height: longSide };
+};
+
+/**
+ * resizeMode="cover" 화면비 확대까지 반영해 크롭 영역이 minCropPx(기본 768px) 이상이 되도록
+ * 뷰파인더 너비 대비 가이드 비율([defaultRatio, maxRatio])을 계산합니다.
+ */
+export const calculateOpticalGuideRatio = (
+  photoSize: Size2D | undefined,
+  viewfinderSize: Size2D | null,
+  options?: {
+    minCropPx?: number;
+    defaultRatio?: number;
+    maxRatio?: number;
+  },
+): number => {
+  const minCropPx = options?.minCropPx ?? CAMERA_MIN_RECOMMENDED_CROP_PX;
+  const defaultRatio = options?.defaultRatio ?? 0.5;
+  const maxRatio = options?.maxRatio ?? 0.7;
+
+  if (!photoSize || photoSize.width <= 0 || photoSize.height <= 0) {
+    return defaultRatio;
+  }
+
+  const normalized = normalizePhotoSizeForViewfinder(photoSize, viewfinderSize);
+
+  if (
+    !viewfinderSize ||
+    viewfinderSize.width <= 0 ||
+    viewfinderSize.height <= 0
+  ) {
+    const minSide = Math.min(normalized.width, normalized.height);
+    if (minSide <= 0 || minSide * defaultRatio >= minCropPx) {
+      return defaultRatio;
+    }
+    return Math.min(maxRatio, Math.max(defaultRatio, minCropPx / minSide));
+  }
+
+  const coverScale = Math.max(
+    viewfinderSize.width / normalized.width,
+    viewfinderSize.height / normalized.height,
+  );
+  const requiredRatio = (minCropPx * coverScale) / viewfinderSize.width;
+  return Math.min(maxRatio, Math.max(defaultRatio, requiredRatio));
+};
+
+/**
+ * 카메라 예상 크롭 해상도와 현재 줌 배율을 기준으로 품질 경고 유형을 판정합니다.
+ */
+export const resolveCameraQualityWarning = (
+  expectedCropPx: number | null,
+  displayZoom: number,
+  options?: {
+    minRecommendedPx?: number;
+    highZoomThreshold?: number;
+  },
+): CameraQualityWarning => {
+  const minRecommendedPx =
+    options?.minRecommendedPx ?? CAMERA_MIN_RECOMMENDED_CROP_PX;
+  const highZoomThreshold =
+    options?.highZoomThreshold ?? CAMERA_HIGH_ZOOM_WARNING_THRESHOLD;
+
+  if (expectedCropPx != null && expectedCropPx < minRecommendedPx) {
+    return 'low_resolution';
+  }
+  if (displayZoom >= highZoomThreshold) {
+    return 'high_zoom';
+  }
+  return 'none';
 };
