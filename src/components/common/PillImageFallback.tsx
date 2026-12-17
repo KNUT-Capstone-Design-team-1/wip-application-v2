@@ -1,15 +1,22 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { G, Line, Rect } from 'react-native-svg';
 import { COLOR, COLOR_BG, COLOR_TEXT } from '@constants/color';
 import { fontPx, px } from '@utils/responsive';
 import { BaseText } from './BaseText';
 
-export default function PillImageFallback() {
+interface PillImageFallbackProps {
+  showLabel?: boolean;
+}
+
+const PillImageFallback = memo(function PillImageFallback({
+  showLabel = true,
+}: PillImageFallbackProps) {
   return (
     <View style={styles.container} accessible accessibilityLabel="이미지 없음">
       <Svg
         width="70%"
-        height="50%"
+        height={showLabel ? '50%' : '70%'}
         viewBox="0 0 100 100"
         style={styles.icon}
         accessible={false}
@@ -36,19 +43,26 @@ export default function PillImageFallback() {
           />
         </G>
       </Svg>
-      <BaseText
-        size={10}
-        weight="regular"
-        style={styles.label}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.5}
-      >
-        이미지 없음
-      </BaseText>
+      {showLabel && (
+        // adjustsFontSizeToFit의 이진 탐색 다중 텍스트 측정을 제거해 리스트 스크롤 비용 절감
+        <BaseText
+          size={10}
+          weight="regular"
+          style={styles.label}
+          numberOfLines={1}
+          ellipsizeMode="clip"
+          maxFontSizeMultiplier={1}
+        >
+          이미지 없음
+        </BaseText>
+      )}
     </View>
   );
-}
+});
+
+PillImageFallback.displayName = 'PillImageFallback';
+
+export default PillImageFallback;
 
 const styles = StyleSheet.create({
   container: {

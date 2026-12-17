@@ -27,11 +27,17 @@ import {
   usePillImageStore,
   type ImageSide,
 } from '../../store/pill_image_store';
+import {
+  calculateOneFingerZoomScale,
+  getGestureTimestampMs,
+} from '../../utils/imageCropMath';
 import { styles } from '../../styles/organisms/ImageDetailModal';
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
 const DOUBLE_TAP_SCALE = 2.5;
+const DOUBLE_TAP_WINDOW_MS = 320;
+const DOUBLE_TAP_MAX_DIST_SQ = 44 * 44;
 
 interface ZoomableStageProps {
   uri: string;
@@ -45,9 +51,20 @@ const ZoomableStage: React.FC<ZoomableStageProps> = ({ uri, stageSize }) => {
   const translateY = useSharedValue(0);
   const savedTranslateX = useSharedValue(0);
   const savedTranslateY = useSharedValue(0);
+  const lastTapTime = useSharedValue(0);
+  const lastTapX = useSharedValue(0);
+  const lastTapY = useSharedValue(0);
+  const isOneFingerZooming = useSharedValue(false);
+  const oneFingerStartScale = useSharedValue(MIN_SCALE);
+  const oneFingerStartTx = useSharedValue(0);
+  const oneFingerStartTy = useSharedValue(0);
 
   const composedGesture = useMemo(() => {
     const pinchGesture = Gesture.Pinch()
+      .onBegin(() => {
+        isOneFingerZooming.set(false);
+        lastTapTime.set(0);
+      })
       .onStart(() => {
         savedScale.set(scale.get());
       })
@@ -86,11 +103,61 @@ const ZoomableStage: React.FC<ZoomableStageProps> = ({ uri, stageSize }) => {
       });
 
     const panGesture = Gesture.Pan()
+      .maxPointers(1)
+      .minDistance(8)
+      .onBegin((e) => {
+        const dt = getGestureTimestampMs() - lastTapTime.get();
+        const dx = e.x - lastTapX.get();
+        const dy = e.y - lastTapY.get();
+        if (
+          dt > 0 &&
+          dt <= DOUBLE_TAP_WINDOW_MS &&
+          dx * dx + dy * dy <= DOUBLE_TAP_MAX_DIST_SQ
+        ) {
+          isOneFingerZooming.set(true);
+          oneFingerStartScale.set(scale.get());
+          oneFingerStartTx.set(translateX.get());
+          oneFingerStartTy.set(translateY.get());
+        } else {
+          isOneFingerZooming.set(false);
+        }
+      })
       .onStart(() => {
-        savedTranslateX.set(translateX.get());
-        savedTranslateY.set(translateY.get());
+        if (isOneFingerZooming.get()) {
+          lastTapTime.set(0);
+        } else {
+          savedTranslateX.set(translateX.get());
+          savedTranslateY.set(translateY.get());
+        }
       })
       .onUpdate((e) => {
+        if (isOneFingerZooming.get()) {
+          const nextScale = calculateOneFingerZoomScale(
+            oneFingerStartScale.get(),
+            e.translationY,
+            MIN_SCALE,
+            MAX_SCALE,
+          );
+          const scaleRatio =
+            nextScale / Math.max(0.001, oneFingerStartScale.get());
+          const maxOffset = Math.max(
+            0,
+            ((Math.max(MIN_SCALE, nextScale) - 1) * stageSize) / 2,
+          );
+          const clampedX = Math.max(
+            -maxOffset,
+            Math.min(maxOffset, oneFingerStartTx.get() * scaleRatio),
+          );
+          const clampedY = Math.max(
+            -maxOffset,
+            Math.min(maxOffset, oneFingerStartTy.get() * scaleRatio),
+          );
+          scale.set(nextScale);
+          translateX.set(clampedX);
+          translateY.set(clampedY);
+          return;
+        }
+
         const currentScale = scale.get();
         if (currentScale <= 1.02) return;
         const maxOffset = ((currentScale - 1) * stageSize) / 2;
@@ -108,28 +175,91 @@ const ZoomableStage: React.FC<ZoomableStageProps> = ({ uri, stageSize }) => {
         );
       })
       .onEnd(() => {
-        savedTranslateX.set(translateX.get());
-        savedTranslateY.set(translateY.get());
+        if (isOneFingerZooming.get()) {
+          const clampedScale = Math.min(
+            MAX_SCALE,
+            Math.max(MIN_SCALE, scale.get()),
+          );
+          if (clampedScale <= MIN_SCALE) {
+            scale.set(withSpring(MIN_SCALE));
+            savedScale.set(MIN_SCALE);
+            translateX.set(withSpring(0));
+            translateY.set(withSpring(0));
+            savedTranslateX.set(0);
+            savedTranslateY.set(0);
+          } else {
+            const scaleRatio =
+              clampedScale / Math.max(0.001, oneFingerStartScale.get());
+            const maxOffset = ((clampedScale - 1) * stageSize) / 2;
+            const clampedX = Math.max(
+              -maxOffset,
+              Math.min(maxOffset, oneFingerStartTx.get() * scaleRatio),
+            );
+            const clampedY = Math.max(
+              -maxOffset,
+              Math.min(maxOffset, oneFingerStartTy.get() * scaleRatio),
+            );
+            scale.set(withSpring(clampedScale));
+            savedScale.set(clampedScale);
+            translateX.set(withSpring(clampedX));
+            translateY.set(withSpring(clampedY));
+            savedTranslateX.set(clampedX);
+            savedTranslateY.set(clampedY);
+          }
+          isOneFingerZooming.set(false);
+          lastTapTime.set(0);
+        } else {
+          savedTranslateX.set(translateX.get());
+          savedTranslateY.set(translateY.get());
+        }
+      })
+      .onFinalize(() => {
+        isOneFingerZooming.set(false);
       });
 
-    const doubleTapGesture = Gesture.Tap()
-      .numberOfTaps(2)
-      .onEnd(() => {
-        if (scale.get() > 1.2) {
-          scale.set(withTiming(MIN_SCALE, { duration: 200 }));
-          savedScale.set(MIN_SCALE);
-          translateX.set(withTiming(0, { duration: 200 }));
-          translateY.set(withTiming(0, { duration: 200 }));
-          savedTranslateX.set(0);
-          savedTranslateY.set(0);
+    // 더블탭 후 드래그(One-Finger Zoom)와 더블탭 줌 토글이 충돌하지 않도록 단일 Tap 타이머로 판별
+    const tapGesture = Gesture.Tap()
+      .maxDuration(260)
+      .maxDistance(12)
+      .onEnd((e, success) => {
+        if (!success) return;
+        const now = getGestureTimestampMs();
+        const dt = now - lastTapTime.get();
+        const dx = e.x - lastTapX.get();
+        const dy = e.y - lastTapY.get();
+        if (
+          dt > 0 &&
+          dt <= DOUBLE_TAP_WINDOW_MS &&
+          dx * dx + dy * dy <= DOUBLE_TAP_MAX_DIST_SQ
+        ) {
+          if (scale.get() > 1.2) {
+            scale.set(withTiming(MIN_SCALE, { duration: 200 }));
+            savedScale.set(MIN_SCALE);
+            translateX.set(withTiming(0, { duration: 200 }));
+            translateY.set(withTiming(0, { duration: 200 }));
+            savedTranslateX.set(0);
+            savedTranslateY.set(0);
+          } else {
+            scale.set(withTiming(DOUBLE_TAP_SCALE, { duration: 220 }));
+            savedScale.set(DOUBLE_TAP_SCALE);
+          }
+          lastTapTime.set(0);
         } else {
-          scale.set(withTiming(DOUBLE_TAP_SCALE, { duration: 220 }));
-          savedScale.set(DOUBLE_TAP_SCALE);
+          lastTapTime.set(now);
+          lastTapX.set(e.x);
+          lastTapY.set(e.y);
         }
       });
 
-    return Gesture.Simultaneous(pinchGesture, panGesture, doubleTapGesture);
+    return Gesture.Simultaneous(pinchGesture, panGesture, tapGesture);
   }, [
+    isOneFingerZooming,
+    lastTapTime,
+    lastTapX,
+    lastTapY,
+    oneFingerStartScale,
+    oneFingerStartTx,
+    oneFingerStartTy,
     scale,
     savedScale,
     translateX,
@@ -161,6 +291,8 @@ const ZoomableStage: React.FC<ZoomableStageProps> = ({ uri, stageSize }) => {
           style={styles.image}
           contentFit="contain"
           cachePolicy="memory"
+          // 이미 최대 1536px로 정규화된 알약 이미지이므로 4배 확대 시 각인 선명도를 위해 다운스케일 예외 적용
+          allowDownscaling={false}
         />
       </Animated.View>
     </GestureDetector>
