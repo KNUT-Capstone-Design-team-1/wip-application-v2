@@ -16,7 +16,7 @@ import {
   usePillImageStore,
   type ImageSide,
 } from '../../store/pill_image_store';
-import { usePillImageActions } from '../../hooks/usePillImageActions';
+import { pillImageStoreActions } from '../../hooks/usePillImageActions';
 import { styles } from '../../styles/organisms/CameraScreen';
 
 interface CameraTopBarProps {
@@ -37,7 +37,6 @@ export const CameraTopBar = ({
   onToggleTorch,
 }: CameraTopBarProps) => {
   const insets = useSafeAreaInsets();
-  const { handlePreviewPress } = usePillImageActions();
 
   const { front: frontImage, back: backImage } = usePillImageStore(
     (state) => state.pillImages,
@@ -53,7 +52,7 @@ export const CameraTopBar = ({
     return (
       <Pressable
         style={[styles.miniSlot, isSelected && styles.miniSlotSelected]}
-        onPress={() => handlePreviewPress(side)}
+        onPress={() => pillImageStoreActions.handlePreviewPress(side)}
         accessibilityRole="button"
         accessibilityLabel={`${label} 촬영 슬롯`}
       >

@@ -26,7 +26,7 @@ import { px } from '@utils/responsive';
 import { useCameraConfig } from '../../hooks/useCameraConfig';
 import { useCameraCapture } from '../../hooks/useCameraCapture';
 import { useCameraControls } from '../../hooks/useCameraControls';
-import { usePillImageActions } from '../../hooks/usePillImageActions';
+import { pillImageStoreActions } from '../../hooks/usePillImageActions';
 import {
   calculateCoverCropBounds,
   normalizePhotoSizeForViewfinder,
@@ -61,7 +61,6 @@ const CameraScreen = () => {
     getGuideWidth,
     onConfigured,
   } = useCameraConfig();
-  const { handleCameraCapture } = usePillImageActions();
   const {
     displayZoom,
     zoomPresets,
@@ -181,7 +180,7 @@ const CameraScreen = () => {
     photoOutput,
     viewfinderSize,
     guideRect,
-    onCapture: handleCameraCapture,
+    onCapture: pillImageStoreActions.handleCameraCapture,
   });
 
   const handleShutterPress = useCallback(() => {

@@ -10,7 +10,7 @@ import ImageDetailModal from '../components/organisms/ImageDetailModal';
 import ImageCropModal from '../components/organisms/ImageCropModal';
 import { CameraPermissionAlert } from '../components/molecules/CameraPermissionAlert';
 import { usePillImageStore } from '../store/pill_image_store';
-import { usePillImageActions } from '../hooks/usePillImageActions';
+import { pillImageStoreActions } from '../hooks/usePillImageActions';
 import { imageSearchGuide } from '../guide';
 import { styles } from '../styles/PillImageSearch';
 
@@ -20,7 +20,6 @@ const PillImageSearch = () => {
   const showPermissionAlert = usePillImageStore(
     (state) => state.showPermissionAlert,
   );
-  const { handlePermissionAlertClose } = usePillImageActions();
   const replay = imageSearchGuide.useReplay();
 
   return (
@@ -53,8 +52,8 @@ const PillImageSearch = () => {
 
       <CameraPermissionAlert
         visible={showPermissionAlert}
-        onClose={handlePermissionAlertClose}
-        onCancel={handlePermissionAlertClose}
+        onClose={pillImageStoreActions.handlePermissionAlertClose}
+        onCancel={pillImageStoreActions.handlePermissionAlertClose}
       />
     </View>
   );

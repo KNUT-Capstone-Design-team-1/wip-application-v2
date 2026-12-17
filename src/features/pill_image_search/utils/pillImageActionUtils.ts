@@ -69,12 +69,20 @@ const hasExtractedFeatures = (param: any): boolean => {
 
 /**
  * 추출된 특징 파라미터 기반으로 로컬 DB에서 알약 데이터 검색
+ * - 일반 식별 검색 및 2페이지 이후 무한 스크롤과 동일하게 identificationOnly: true를 전달해
+ *   부분 커버링 인덱스(idx_pill_identification_search)와 지연 조인 경로를 사용합니다.
  * @param searchParam 추출된 검색용 파라미터 객체
  * @returns 전체 검색 데이터 개수 및 결과 목록
  */
 const searchPillData = async (searchParam: any) => {
-  const totalDataCount = await getPillDataCount(searchParam);
-  const results = await getPillDatas(searchParam, { page: 1, limit: 30 });
+  const [totalDataCount, results] = await Promise.all([
+    getPillDataCount(searchParam, { identificationOnly: true }),
+    getPillDatas(searchParam, {
+      page: 1,
+      limit: 30,
+      identificationOnly: true,
+    }),
+  ]);
   return { totalDataCount, results };
 };
 

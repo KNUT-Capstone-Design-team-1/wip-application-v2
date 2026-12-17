@@ -47,9 +47,10 @@ const mockHandleCropComplete = jest.fn();
 jest.mock(
   '../src/features/pill_image_search/hooks/usePillImageActions',
   () => ({
-    usePillImageActions: () => ({
-      handleCropComplete: mockHandleCropComplete,
-    }),
+    pillImageStoreActions: {
+      handleCropComplete: (...args: unknown[]) =>
+        mockHandleCropComplete(...args),
+    },
   }),
 );
 

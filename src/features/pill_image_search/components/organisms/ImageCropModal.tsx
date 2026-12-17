@@ -32,7 +32,7 @@ import { fontPx, px } from '@utils/responsive';
 import { GuideWarningChip } from '../atoms/GuideWarningChip';
 import { SpotlightDimOverlay } from '../atoms/SpotlightDimOverlay';
 import { useImageCropModalStore } from '../../store/image_crop_modal_store';
-import { usePillImageActions } from '../../hooks/usePillImageActions';
+import { pillImageStoreActions } from '../../hooks/usePillImageActions';
 import {
   calculateCropMetrics,
   calculateOneFingerZoomScale,
@@ -581,7 +581,6 @@ const ImageCropModal = () => {
     (state) => state.closeCropModal,
   );
 
-  const { handleCropComplete } = usePillImageActions();
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
@@ -666,7 +665,7 @@ const ImageCropModal = () => {
           cropSpec,
           sourceSize: imageSize ?? undefined,
         });
-        handleCropComplete(currentItem.side, outputUri);
+        pillImageStoreActions.handleCropComplete(currentItem.side, outputUri);
         advanceCropQueue();
       } catch (e: any) {
         logger.error(`Failed to crop image: ${e?.stack || e}`);
@@ -678,14 +677,7 @@ const ImageCropModal = () => {
         setIsSaving(false);
       }
     },
-    [
-      advanceCropQueue,
-      currentItem,
-      handleCropComplete,
-      imageSize,
-      isSaving,
-      showToast,
-    ],
+    [advanceCropQueue, currentItem, imageSize, isSaving, showToast],
   );
 
   const cropSize = useMemo(() => {

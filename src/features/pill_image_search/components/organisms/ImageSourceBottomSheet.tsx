@@ -7,7 +7,7 @@ import { COLOR, COLOR_BG } from '@constants/color';
 import { fontPx } from '@utils/responsive';
 import { useImageSourceBottomSheetStore } from '../../store/image_source_bottom_sheet_store';
 import { usePillImageStore } from '../../store/pill_image_store';
-import { usePillImageActions } from '../../hooks/usePillImageActions';
+import { usePillImageSourceActions } from '../../hooks/usePillImageActions';
 import { styles } from '../../styles/organisms/ImageSourceBottomSheet';
 
 /**
@@ -26,7 +26,7 @@ const ImageSourceBottomSheet = () => {
   );
 
   const pillImages = usePillImageStore((state) => state.pillImages);
-  const { handleSourceCamera, handleSourcePick } = usePillImageActions();
+  const { handleSourceCamera, handleSourcePick } = usePillImageSourceActions();
 
   const pendingActionRef = useRef<(() => void) | null>(null);
 

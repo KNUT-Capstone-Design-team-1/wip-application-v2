@@ -23,7 +23,7 @@ import {
   type ImageSide,
 } from '../../store/pill_image_store';
 import { useImageSourceBottomSheetStore } from '../../store/image_source_bottom_sheet_store';
-import { usePillImageActions } from '../../hooks/usePillImageActions';
+import { pillImageStoreActions } from '../../hooks/usePillImageActions';
 import { computePreviewSize } from '../../utils/previewLayoutUtils';
 import { styles } from '../../styles/organisms/ImagePreviewStage';
 
@@ -45,7 +45,6 @@ const ImagePreviewStage = () => {
     (state) => state.setDetailViewerSide,
   );
   const openSheet = useImageSourceBottomSheetStore((state) => state.openSheet);
-  const { handleImageRemove } = usePillImageActions();
 
   const [stageSize, setStageSize] = useState<{
     width: number;
@@ -215,7 +214,9 @@ const ImagePreviewStage = () => {
                   hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel="이미지 삭제"
-                  onPress={() => handleImageRemove(activeSide)}
+                  onPress={() =>
+                    pillImageStoreActions.handleImageRemove(activeSide)
+                  }
                 >
                   <X
                     size={fontPx(16)}

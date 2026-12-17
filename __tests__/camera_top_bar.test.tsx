@@ -45,9 +45,9 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock(
   '../src/features/pill_image_search/hooks/usePillImageActions',
   () => ({
-    usePillImageActions: () => ({
+    pillImageStoreActions: {
       handlePreviewPress: jest.fn(),
-    }),
+    },
   }),
 );
 

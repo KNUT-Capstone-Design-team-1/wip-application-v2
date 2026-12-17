@@ -34,7 +34,7 @@ jest.mock('@components/common/BaseBottomSheet', () => {
 jest.mock(
   '../src/features/pill_image_search/hooks/usePillImageActions',
   () => ({
-    usePillImageActions: () => ({
+    usePillImageSourceActions: () => ({
       handleSourceCamera: mockHandleSourceCamera,
       handleSourcePick: mockHandleSourcePick,
     }),
