@@ -25,9 +25,6 @@ import { logger } from '@utils/index';
 import { GuideProvider, GuideOverlay } from '@features/guide';
 import { guideStorage } from '@utils/guide_storage';
 
-// Mobile Ads SDK 초기화
-initAdMob();
-
 /**
  * 앱의 최상위 레이아웃 컴포넌트
  * 앱 초기화 상태에 따라 데이터베이스 업데이트 화면 또는 메인 앱 화면을 렌더링
@@ -43,7 +40,13 @@ const RootLayout = () => {
 
       pillReminderNotificationService.startWatcher();
 
+      // 첫 메인 화면 페인트 이후 AdMob SDK를 지연 초기화해 콜드 스타트 WebView 경합을 방지한다.
+      const adMobFrameId = requestAnimationFrame(() => {
+        void initAdMob();
+      });
+
       return () => {
+        cancelAnimationFrame(adMobFrameId);
         pillReminderNotificationService.stopWatcher();
       };
     }
