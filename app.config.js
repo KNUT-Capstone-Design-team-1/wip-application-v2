@@ -1,4 +1,5 @@
 const BUILD = process.env.BUILD ?? '1';
+const isWindows = process.platform === 'win32';
 
 const ADMOB_ANDROID_APP_ID =
   process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID ??
@@ -128,7 +129,8 @@ export default {
             compileSdkVersion: 37,
             targetSdkVersion: 36,
             buildToolsVersion: '37.0.0',
-            cmakeVersion: '3.31.6',
+            // Windows MAX_PATH(256) 대응용 고정 버전; Linux(EAS/CI)는 워커 기본 CMake 사용
+            ...(isWindows ? { cmakeVersion: '3.31.6' } : {}),
 
             useLegacyPackaging: false,
 
