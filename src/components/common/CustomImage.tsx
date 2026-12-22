@@ -3,16 +3,21 @@ import { Image as ExpoImage, ImageProps, ImageStyle } from 'expo-image';
 import { Image as RNImage, StyleSheet } from 'react-native';
 
 export const Image = forwardRef<ExpoImage, ImageProps>((props, ref) => {
-  const { source, style, allowDownscaling = true, ...restProps } = props;
+  const { source, style, allowDownscaling, ...restProps } = props;
 
-  // 1. 에셋 원본 크기 추출을 source에만 의존하도록 분리 (불필요한 재호출 방지)
+  // 정적 번들 에셋(require -> number)은 소형 PNG 계단현상(SE-01) 방지를 위해 기본 false,
+  // 원격/파일 URI 이미지는 메모리·디코딩 최적화를 위해 기본 true 적용
+  const isStaticAsset = typeof source === 'number';
+  const resolvedAllowDownscaling = allowDownscaling ?? !isStaticAsset;
+
+  // 1. 정적 번들 에셋(number)일 때만 원본 크기 추론 (원격 { uri } 객체의 불필요한 resolveAssetSource 호출 제거)
   const assetMeta = useMemo(() => {
-    if (!source || Array.isArray(source) || typeof source === 'string') {
+    if (!isStaticAsset) {
       return null;
     }
     try {
       // 웹 환경 대응을 위해 옵셔널 체이닝 적용
-      const resolved = RNImage.resolveAssetSource?.(source as any);
+      const resolved = RNImage.resolveAssetSource?.(source);
       if (resolved?.width && resolved?.height) {
         return {
           width: resolved.width,
@@ -24,7 +29,7 @@ export const Image = forwardRef<ExpoImage, ImageProps>((props, ref) => {
       // 해상도 추론 실패 시 무시
     }
     return null;
-  }, [source]);
+  }, [isStaticAsset, source]);
 
   // 2. 스타일 계산: 레이아웃 제어 속성들을 모두 점검
   const computedStyle = useMemo(() => {
@@ -83,8 +88,7 @@ export const Image = forwardRef<ExpoImage, ImageProps>((props, ref) => {
       ref={ref}
       source={source}
       style={computedStyle}
-      // 외부에서 allowDownscaling={true}를 넘기면 덮어쓸 수 있도록 설정
-      allowDownscaling={allowDownscaling}
+      allowDownscaling={resolvedAllowDownscaling}
       {...restProps}
     />
   );

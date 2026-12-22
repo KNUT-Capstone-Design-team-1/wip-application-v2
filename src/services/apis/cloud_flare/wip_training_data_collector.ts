@@ -1,10 +1,10 @@
 import axios from 'axios';
 import { getToken } from './token';
 
-// 특징 추출에 사용한 앞뒷면을 그대로 받아 이미지당 한 번씩 업로드한다.
+// 특징 추출에 사용한 앞면(필수)·뒷면(선택) 이미지를 그대로 받아 이미지당 한 번씩 업로드한다.
 export async function requestTrainingDataCollection(payload: {
   front: string;
-  back: string;
+  back?: string;
   features: string;
 }) {
   const serviceURL =
@@ -33,6 +33,11 @@ export async function requestTrainingDataCollection(payload: {
 
     return data.key;
   };
+
+  if (!payload.back) {
+    const front = await upload(payload.front);
+    return { front };
+  }
 
   const [front, back] = await Promise.all([
     upload(payload.front),

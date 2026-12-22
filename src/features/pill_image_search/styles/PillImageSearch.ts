@@ -1,29 +1,33 @@
-import { COLOR_BG, COLOR_LINE } from '@constants/color';
 import { StyleSheet } from 'react-native';
-import { px } from '@utils/responsive';
+import { COLOR_BG } from '@constants/color';
 import { screenPadding } from '@constants/size';
+import { px } from '@utils/responsive';
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLOR_BG['surface'],
-    paddingHorizontal: screenPadding.horizontal,
   },
-  contentContainer: {
+  scrollView: {
     flex: 1,
-    justifyContent: 'flex-start',
   },
-  hr: {
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: screenPadding.horizontal,
+    paddingTop: px(12),
+  },
+  innerContent: {
+    flex: 1,
     width: '100%',
-    height: px(2),
-    backgroundColor: COLOR_LINE['separator'],
-    marginVertical: px(30),
+    maxWidth: 600,
+    alignSelf: 'center',
+    justifyContent: 'space-between',
   },
   guideButton: {
     position: 'absolute',
-    top: 8,
-    right: 16,
+    top: px(10),
+    right: px(16),
     zIndex: 5,
-    padding: 4,
+    padding: px(4),
   },
 });

@@ -3,14 +3,14 @@ import { getToken } from './google_cloud_token';
 
 interface IGeminiPillFeatureExtractionResponse {
   PRINT_FRONT: string;
-  PRINT_BACK: string;
+  PRINT_BACK?: string;
   SHAPE: string[];
   COLOR: string[];
 }
 
 interface IRequestPillImageFeatureExtraction {
   front: string;
-  back: string;
+  back?: string;
 }
 
 /**

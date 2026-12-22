@@ -17,6 +17,10 @@ jest.mock('expo-file-system', () => ({
   File: jest.fn((uri: string) => ({ base64: async () => uri + '-base64' })),
 }));
 
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
 test('uploads both images with the original extraction result serialized once', async () => {
   process.env.EXPO_PUBLIC_CLOUD_FLARE_WIP_TRAINING_DATA_COLLECTOR_URL =
     'https://collector.test';
@@ -39,6 +43,27 @@ test('uploads both images with the original extraction result serialized once', 
       expect.any(Object),
     );
   }
+});
+
+test('uploads only front image when back image is omitted', async () => {
+  process.env.EXPO_PUBLIC_CLOUD_FLARE_WIP_TRAINING_DATA_COLLECTOR_URL =
+    'https://collector.test';
+  const features = {
+    PRINT_FRONT: 'AB',
+    SHAPE: ['round'],
+    COLOR: ['white'],
+  };
+  jest.mocked(requestPillImageFeatureExtraction).mockResolvedValue(features);
+  jest.mocked(axios.post).mockResolvedValue({ data: { key: 'image.jpg' } });
+
+  await extractPillFeatures('front');
+
+  expect(axios.post).toHaveBeenCalledTimes(1);
+  expect(axios.post).toHaveBeenCalledWith(
+    'https://collector.test',
+    { base64Image: 'front-base64', features: JSON.stringify(features) },
+    expect.any(Object),
+  );
 });
 
 test('skips uploads when extraction fails', async () => {

@@ -18,6 +18,7 @@ export function useGuideAnimations(
   rect: Rect | null,
   stepIndex: number,
   animation: EnterAnimation,
+  isStandalone: boolean = false,
 ) {
   const backdrop = useAnimatedValue(0);
   const cardAnim = useAnimatedValue(0);
@@ -31,7 +32,7 @@ export function useGuideAnimations(
   }, [activeTour, backdrop]);
 
   useEffect(() => {
-    if (!rect) return;
+    if (!rect && !isStandalone) return;
     if (animation === 'none') {
       cardAnim.setValue(1);
       return;
@@ -42,7 +43,7 @@ export function useGuideAnimations(
       duration: CARD_ENTER_MS,
       useNativeDriver: true,
     }).start();
-  }, [rect, stepIndex, animation, cardAnim]);
+  }, [rect, isStandalone, stepIndex, animation, cardAnim]);
 
   const cardStyle = useMemo(() => {
     const opacity = animation === 'none' ? 1 : cardAnim;

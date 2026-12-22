@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { ImageProps } from 'expo-image';
 
 /**
  * 스포트라이트 컷아웃 모양.
@@ -48,8 +49,14 @@ export interface GuideStep {
   id: string;
   /** 말풍선 제목(선택). 생략 시 설명만 표시 */
   title?: string;
+  /** 보조 소제목(선택). 촬영 가이드 등 안내 강조 문구 */
+  subtitle?: string;
   /** 말풍선 본문(필수) */
   description: string;
+  /** 안내 이미지(선택). 촬영 가이드 예시 이미지 등 */
+  image?: ImageProps['source'];
+  /** true이면 타겟 컷아웃 없이 화면 중앙 카드로 표시 */
+  standalone?: boolean;
   /** 컷아웃 모양. 기본 `'rectangle'` */
   shape?: Shape;
   /** 타겟 주변 추가 여백(px). 미지정 시 `theme.spotlight.padding`(기본 8) 사용 */
