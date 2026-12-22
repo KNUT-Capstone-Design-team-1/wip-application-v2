@@ -9,6 +9,16 @@ import { useImageSourceBottomSheetStore } from '../src/features/pill_image_searc
 
 const mockHandleSearch = jest.fn();
 const mockHandleImageRemove = jest.fn();
+const mockWithTiming = jest.fn(
+  (
+    toValue: number,
+    _config?: unknown,
+    callback?: (finished?: boolean) => void,
+  ) => {
+    callback?.(true);
+    return toValue;
+  },
+);
 
 jest.mock('lucide-react-native', () => {
   const { View } = jest.requireActual('react-native');
@@ -40,14 +50,44 @@ jest.mock('@features/guide', () => {
   };
 });
 
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) =>
+    fn(...args),
+}));
+
 jest.mock('react-native-reanimated', () => {
+  const ReactActual = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   return {
     __esModule: true,
     default: { View },
-    FadeIn: { duration: () => ({}) },
-    ZoomIn: { duration: () => ({}) },
+    Easing: {
+      cubic: (t: number) => t,
+      out: (fn: (t: number) => number) => fn,
+    },
     LinearTransition: { springify: () => ({}) },
+    useSharedValue: (initial: number) => {
+      const ref = ReactActual.useRef(null);
+      if (!ref.current) {
+        let value = initial;
+        ref.current = {
+          get value() {
+            return value;
+          },
+          set value(next: number) {
+            value = next;
+          },
+          get: () => value,
+          set: (next: number) => {
+            value = next;
+          },
+        };
+      }
+      return ref.current;
+    },
+    useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
+    withTiming: (...args: Parameters<typeof mockWithTiming>) =>
+      mockWithTiming(...args),
   };
 });
 
@@ -161,6 +201,69 @@ describe('ImagePreviewStage', () => {
 
     fireEvent.press(getByText('뒷면'));
     expect(usePillImageStore.getState().activeSide).toBe('back');
+  });
+
+  it('uses 440ms enter animation on image load and 280ms cross-slide in 1-image and 2-image states', () => {
+    usePillImageStore.getState().setFrontImage('file://front.jpg');
+
+    const { getByText, getByLabelText, getByTestId } = render(
+      <ImagePreviewStage />,
+    );
+
+    expect(mockWithTiming).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ duration: 440 }),
+    );
+    expect(mockWithTiming).toHaveBeenCalledTimes(2);
+
+    // 1장 상태에서도 좌우 스와이프 핸들러가 연결되어 있어야 함
+    const stageFrame = getByTestId('preview-stage-frame');
+    expect(stageFrame.props.onMoveShouldSetResponder).toBeDefined();
+
+    mockWithTiming.mockClear();
+
+    // 1장 상태: 앞면 filled 카드 ↔ 뒷면 empty 카드 슬라이드 (280ms)
+    fireEvent.press(getByText('뒷면(선택)'));
+    expect(usePillImageStore.getState().activeSide).toBe('back');
+    expect(mockWithTiming).toHaveBeenCalledTimes(1);
+    expect(mockWithTiming).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ duration: 280 }),
+      expect.any(Function),
+    );
+
+    mockWithTiming.mockClear();
+
+    // 뒷면 이미지 추가 후 앞면 ↔ 뒷면 전환
+    act(() => {
+      usePillImageStore.getState().setBackImage('file://back.jpg');
+    });
+    expect(mockWithTiming).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ duration: 440 }),
+    );
+
+    mockWithTiming.mockClear();
+
+    fireEvent.press(getByLabelText('앞면'));
+    expect(usePillImageStore.getState().activeSide).toBe('front');
+    expect(mockWithTiming).toHaveBeenCalledTimes(1);
+    expect(mockWithTiming).toHaveBeenCalledWith(
+      0,
+      expect.objectContaining({ duration: 280 }),
+      expect.any(Function),
+    );
+
+    mockWithTiming.mockClear();
+
+    fireEvent.press(getByLabelText('뒷면'));
+    expect(usePillImageStore.getState().activeSide).toBe('back');
+    expect(mockWithTiming).toHaveBeenCalledTimes(1);
+    expect(mockWithTiming).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ duration: 280 }),
+      expect.any(Function),
+    );
   });
 });
 
