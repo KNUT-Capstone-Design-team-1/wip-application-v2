@@ -19,12 +19,23 @@ on:
           - development
         default: production
 
+      runner:
+        description: macOS Runner
+        type: choice
+        required: true
+        options:
+          - macos-26-intel
+          - macos-26
+          - macos-15-intel
+          - macos-15
+        default: macos-26-intel
+
 env:
   EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
 
     steps:
       - name: checkout
