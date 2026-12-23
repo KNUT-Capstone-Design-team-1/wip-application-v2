@@ -25,10 +25,15 @@ on:
         required: true
         options:
           - macos-26-intel
+          - xcode-27
           - macos-26
-          - macos-15-intel
-          - macos-15
         default: macos-26-intel
+
+      xcode_version:
+        description: Xcode version override (e.g. 26.6, 27.1; 'default' uses runner default)
+        type: string
+        required: false
+        default: default
 
 env:
   EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -49,9 +54,29 @@ jobs:
           node-version: 22
           cache: yarn
 
-      - name: Select Xcode 26.3
+      - name: setup-xcode
+        env:
+          XCODE_VERSION: ${{ inputs.xcode_version }}
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          if [ -n "$XCODE_VERSION" ] && [ "$XCODE_VERSION" != "default" ]; then
+            if ! [[ "$XCODE_VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+              echo "Invalid xcode_version format: $XCODE_VERSION"
+              exit 1
+            fi
+
+            DEV_DIR="/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+            if [ ! -d "$DEV_DIR" ]; then
+              echo "Xcode ${XCODE_VERSION} not found at ${DEV_DIR}"
+              echo "Available Xcode installations:"
+              ls -d /Applications/Xcode*.app || true
+              exit 1
+            fi
+
+            sudo xcode-select -s "$DEV_DIR"
+            echo "DEVELOPER_DIR=$DEV_DIR" >> "$GITHUB_ENV"
+          fi
+
+          xcode-select -p
           xcodebuild -version
 
       - name: install-dependencies
@@ -73,7 +98,6 @@ jobs:
       - name: build-ipa-local
         env:
           BUILD: ${{ env.BUILD }}
-          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
         run: |
           eas build \
             -p ios \
