@@ -98,6 +98,10 @@ jobs:
       - name: build-ipa-local
         env:
           BUILD: ${{ env.BUILD }}
+          # macOS CI 콜드 파싱 시 기본 3초 타임아웃(3->6->12->24s) 초과 방지
+          FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "120"
+          # 지수 백오프로 행(Hang) 발생 시 과도하게 대기하지 않도록 재시도 횟수 제한
+          FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "2"
         run: |
           eas build \
             -p ios \
@@ -118,7 +122,7 @@ jobs:
             "wip-${VERSION}-${BUILD}-${{ github.event.inputs.environment }}.ipa"
 
       - name: upload-artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: wip-${{ env.VERSION }}-${{ env.BUILD }}-${{ github.event.inputs.environment }}-ios
           path: |

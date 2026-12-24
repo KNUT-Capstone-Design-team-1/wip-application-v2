@@ -117,7 +117,7 @@ jobs:
             "wip-${VERSION}-${BUILD}-${{ github.event.inputs.environment }}.apk"
 
       - name: upload-artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: wip-${{ env.VERSION }}-${{ env.BUILD }}-${{ github.event.inputs.environment }}-and
           path: |
