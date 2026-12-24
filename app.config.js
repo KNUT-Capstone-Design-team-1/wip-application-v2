@@ -40,13 +40,13 @@ export default {
 
       infoPlist: {
         NSCameraUsageDescription:
-          '$(PRODUCT_NAME)에서 알약을 촬영하여 검색하기 위해 카메라 권한이 필요합니다',
+          '이게뭐약에서 알약을 촬영하여 검색하기 위해 카메라 권한이 필요합니다',
 
         NSPhotoLibraryUsageDescription:
-          '$(PRODUCT_NAME)에서 알약 검색에 필요한 이미지를 가져오기 위해 사진 권한이 필요합니다',
+          '이게뭐약에서 알약 검색에 필요한 이미지를 가져오기 위해 사진 권한이 필요합니다',
 
         NSLocationWhenInUseUsageDescription:
-          '$(PRODUCT_NAME)에서 주변 약국을 찾기 위해 위치 권한이 필요합니다',
+          '이게뭐약에서 주변 약국을 찾기 위해 위치 권한이 필요합니다',
 
         ITSAppUsesNonExemptEncryption: false,
       },
@@ -200,10 +200,10 @@ export default {
         'expo-image-picker',
         {
           photosPermission:
-            '$(PRODUCT_NAME)에서 알약 검색에 필요한 이미지를 가져오기 위해 사진 권한이 필요합니다',
+            '이게뭐약에서 알약 검색에 필요한 이미지를 가져오기 위해 사진 권한이 필요합니다',
 
           cameraPermission:
-            '$(PRODUCT_NAME)에서 알약을 촬영하여 검색하기 위해 카메라 권한이 필요합니다',
+            '이게뭐약에서 알약을 촬영하여 검색하기 위해 카메라 권한이 필요합니다',
           microphonePermission: false,
         },
       ],
@@ -214,7 +214,7 @@ export default {
         'expo-location',
         {
           locationWhenInUsePermission:
-            '$(PRODUCT_NAME)에서 주변 약국을 찾기 위해 위치 권한이 필요합니다',
+            '이게뭐약에서 주변 약국을 찾기 위해 위치 권한이 필요합니다',
           locationAlwaysAndWhenInUsePermission: false,
           locationAlwaysPermission: false,
         },
