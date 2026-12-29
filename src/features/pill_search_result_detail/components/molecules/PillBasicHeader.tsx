@@ -5,7 +5,10 @@ import { useStore } from 'zustand';
 import { BaseText } from '@components/common/BaseText';
 import StockInquiryIconButton from '@features/nearby_pharmacy/components/atoms/StockInquiryIconButton';
 import { fontPx } from '@utils/responsive';
-import { PILL_DETAIL_ACTION_COLOR } from '../../constants/pill_detail';
+import {
+  PILL_DETAIL_ACTION_COLOR,
+  PILL_DETAIL_BOOKMARK_HIT_SLOP,
+} from '../../constants/pill_detail';
 import { usePillDetailSaveActions } from '../../hooks/use_pill_detail_actions';
 import { usePillDetailContext } from '../../hooks/use_pill_detail_context';
 import { usePillStockInquiryActions } from '../../hooks/use_pill_stock_inquiry_actions';
@@ -22,6 +25,7 @@ const PillSaveButton = () => {
     <TouchableOpacity
       style={styles.saveButton}
       onPress={openFolderModal}
+      hitSlop={PILL_DETAIL_BOOKMARK_HIT_SLOP}
       accessibilityRole="button"
       accessibilityLabel="저장 폴더 선택"
       accessibilityState={{ selected: isSaved }}

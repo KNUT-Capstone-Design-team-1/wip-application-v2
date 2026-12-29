@@ -4,8 +4,11 @@ import { Bookmark } from 'lucide-react-native';
 import FolderSelectModal from '@features/pill_save/components/organisms/FolderSelectModal';
 import { usePillBox } from '@features/pill_save/hooks/use_pill_box';
 import { getFunctionalFoodItemSeq } from '@features/pill_save/utils/saved_item_identity';
-import { PILL_DETAIL_ACTION_COLOR } from '@features/pill_search_result_detail/constants/pill_detail';
-import { fontPx, px } from '@utils/responsive';
+import {
+  PILL_DETAIL_ACTION_COLOR,
+  PILL_DETAIL_BOOKMARK_HIT_SLOP,
+} from '@features/pill_search_result_detail/constants/pill_detail';
+import { fontPx } from '@utils/responsive';
 
 const FunctionalFoodSaveButton = ({
   reportNumber,
@@ -24,7 +27,7 @@ const FunctionalFoodSaveButton = ({
       <TouchableOpacity
         onPress={() => setVisible(true)}
         disabled={loading}
-        hitSlop={px(8)}
+        hitSlop={PILL_DETAIL_BOOKMARK_HIT_SLOP}
         accessibilityRole="button"
         accessibilityLabel="저장 폴더 선택"
         accessibilityState={{ selected: isSaved, disabled: loading }}

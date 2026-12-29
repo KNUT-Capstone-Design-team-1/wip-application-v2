@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { COLOR, COLOR_BG } from '@constants/color';
 import { screenPadding } from '@constants/size';
 import { px } from '@utils/responsive';
+import { PILL_DETAIL_ACTION_GAP } from '../../constants/pill_detail';
 
 export const styles = StyleSheet.create({
   headerWrapper: {
@@ -26,7 +27,7 @@ export const styles = StyleSheet.create({
   actionButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: px(8),
+    gap: PILL_DETAIL_ACTION_GAP,
   },
   saveButton: {},
 });

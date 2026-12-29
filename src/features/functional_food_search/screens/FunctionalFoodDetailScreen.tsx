@@ -13,7 +13,11 @@ import { useFunctionalFoodDetail } from '../hooks/use_functional_food_detail';
 import FunctionalFoodSaveButton from '../components/atoms/FunctionalFoodSaveButton';
 import StockInquiryIconButton from '@features/nearby_pharmacy/components/atoms/StockInquiryIconButton';
 import { openStockInquiryModal } from '@features/nearby_pharmacy/hooks/use_stock_inquiry';
-import { PILL_DETAIL_ACTION_COLOR } from '@features/pill_search_result_detail/constants/pill_detail';
+import {
+  PILL_DETAIL_ACTION_COLOR,
+  PILL_DETAIL_ACTION_GAP,
+  PILL_DETAIL_HEADER_MIN_HEIGHT,
+} from '@features/pill_search_result_detail/constants/pill_detail';
 
 const isMeaningless = (value: unknown) =>
   value == null || !String(value).trim() || value === '해당없음';
@@ -251,6 +255,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: PILL_DETAIL_HEADER_MIN_HEIGHT,
   },
   productSection: {
     marginTop: 0,
@@ -259,7 +264,7 @@ const styles = StyleSheet.create({
   productActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: px(16),
+    gap: PILL_DETAIL_ACTION_GAP,
   },
   sectionTitle: {
     color: COLOR_TEXT.subTitle,
