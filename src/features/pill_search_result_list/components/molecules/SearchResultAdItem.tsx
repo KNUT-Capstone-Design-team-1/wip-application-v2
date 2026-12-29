@@ -179,7 +179,8 @@ const SearchResultAdItem = ({ adId }: SearchResultAdItemProps) => {
           <View style={styles.bottomWrapper}>
             {nativeAd.starRating ? (
               <NativeAsset assetType={NativeAssetType.STAR_RATING}>
-                <View style={styles.ratingWrapper}>
+                {/* Fabric 뷰 플래트닝으로 네이티브 UIView가 생략되면 registerAsset(starRating) tag 조회가 실패하므로 collapsable={false} 고정 */}
+                <View style={styles.ratingWrapper} collapsable={false}>
                   <Star
                     size={px(12, 13)}
                     fill={COLOR['guide']}
