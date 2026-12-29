@@ -76,6 +76,7 @@ const PharmacyMap = ({
       onRegionChangeComplete={onRegionChangeComplete}
       showsUserLocation={true}
       showsMyLocationButton={false}
+      moveOnMarkerPress={false}
       toolbarEnabled={false}
       userInterfaceStyle="light"
       minZoomLevel={6}

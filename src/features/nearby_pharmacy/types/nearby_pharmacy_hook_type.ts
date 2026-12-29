@@ -9,6 +9,12 @@ import {
   IStockInquiryPillContext,
 } from './pharmacy_domain_type';
 
+// 마커/클러스터 중앙 이동 옵션
+export interface IFocusCoordinateOptions {
+  // 클러스터 선택 시 하단 목록 높이의 절반만큼 위로 띄울지 여부
+  applyClusterOffset?: boolean;
+}
+
 // 위치 관리 훅 반환 타입
 export interface IUsePharmacyLocationReturn {
   // 현재 사용자 위치 객체
@@ -24,7 +30,22 @@ export interface IUsePharmacyLocationReturn {
   handleLocate: () => void;
 
   // 지정 좌표로 카메라 이동
-  centerMapOn: (coords: ICoordinate) => void;
+  centerMapOn: (coords: ICoordinate, markProgrammatic?: boolean) => void;
+
+  // 현재 줌을 유지하며 지정 좌표를 지도 중앙(클러스터는 목록 절반 오프셋)으로 이동
+  focusMapOnCoordinate: (
+    coords: ICoordinate,
+    options?: IFocusCoordinateOptions,
+  ) => void;
+
+  // 현재 뷰포트 latitudeDelta 동기화 (클러스터 오프셋 계산 기준)
+  syncViewportLatitudeDelta: (latitudeDelta: number) => void;
+
+  // 지도 뷰포트 실제 높이(px) 동기화
+  syncViewportHeight: (viewportHeightPx: number) => void;
+
+  // 클러스터 목록 실제 높이(px) 동기화
+  syncClusterListHeight: (heightPx: number) => void;
 
   // 코드에 의한 카메라 이동 시작 표시 (SE-12 사용자 팬 오인 방지)
   markProgrammaticMove: (durationMs?: number) => void;
@@ -91,12 +112,16 @@ export interface IUseClusterSelectionParams {
   pharmacies: INearbyPharmacies[];
   getClusterPharmacyIds: (clusterId: number) => string[];
   openClusterList: (list: INearbyPharmacies[]) => void;
+  onFocusCoordinate?: (
+    coords: ICoordinate,
+    options?: IFocusCoordinateOptions,
+  ) => void;
 }
 
 // 클러스터 선택 훅 반환 타입
 export interface IUseClusterSelectionReturn {
   pharmaciesById: Map<string, INearbyPharmacies>;
-  handleClusterPress: (clusterId: number) => void;
+  handleClusterPress: (clusterId: number, coordinate?: ICoordinate) => void;
 }
 
 // 영업 중 필터 훅 반환 타입

@@ -42,7 +42,7 @@ export interface IPharmacyClusterMarkerProps {
   latitude: number;
   longitude: number;
   count: number;
-  onPress: (clusterId: number) => void;
+  onPress: (clusterId: number, coordinate: LatLng) => void;
 }
 
 export interface IPharmacyMapProps {
@@ -55,7 +55,7 @@ export interface IPharmacyMapProps {
   selectedPharmacy?: INearbyPharmacies | null;
   getClusterPharmacyIds?: (clusterId: number) => string[];
   onPharmacyPress: (pharmacy: INearbyPharmacies) => void;
-  onClusterPress: (clusterId: number) => void;
+  onClusterPress: (clusterId: number, coordinate: LatLng) => void;
 }
 
 // MapView 직속 마커 렌더링 매개변수 인터페이스
@@ -66,5 +66,5 @@ export interface IRenderPharmacyMarkersParams {
   selectedCoordinate: LatLng | null;
   isSelectedInCluster: boolean;
   onPharmacyPress: (pharmacy: INearbyPharmacies) => void;
-  onClusterPress: (clusterId: number) => void;
+  onClusterPress: (clusterId: number, coordinate: LatLng) => void;
 }

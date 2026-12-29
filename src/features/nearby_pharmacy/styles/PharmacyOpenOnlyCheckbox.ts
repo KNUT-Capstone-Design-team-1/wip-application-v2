@@ -8,7 +8,7 @@ export const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: COLOR.white,
     paddingVertical: px(8),
     paddingHorizontal: px(12),
     borderRadius: px(13),

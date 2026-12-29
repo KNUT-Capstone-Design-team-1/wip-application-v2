@@ -12,7 +12,7 @@ const PharmacyLocateButton = ({ onPress }: IPharmacyLocateButtonProps) => {
       onPress={onPress}
       style={({ pressed }) => [
         {
-          backgroundColor: 'rgba(255,255,255,0.95)',
+          backgroundColor: COLOR.white,
           padding: px(8),
           borderRadius: px(13),
           opacity: pressed ? 0.5 : 1,

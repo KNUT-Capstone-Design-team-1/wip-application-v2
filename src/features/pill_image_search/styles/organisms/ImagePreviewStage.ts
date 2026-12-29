@@ -116,7 +116,8 @@ export const styles = StyleSheet.create({
     width: px(36),
     height: px(36),
     borderRadius: px(18),
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    // iOS Fabric shadowPath 효율 계산을 위해 불투명(alpha 1.0) 배경색 사용
+    backgroundColor: COLOR['white'],
     borderWidth: 1,
     borderColor: COLOR_LINE['border'],
     alignItems: 'center',

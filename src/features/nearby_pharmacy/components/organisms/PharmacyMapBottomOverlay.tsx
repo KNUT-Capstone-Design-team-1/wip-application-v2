@@ -1,5 +1,5 @@
-import React, { memo } from 'react';
-import { View } from 'react-native';
+import React, { memo, useCallback } from 'react';
+import { LayoutChangeEvent, View } from 'react-native';
 import PharmacyOpenOnlyCheckbox from '@features/nearby_pharmacy/components/atoms/PharmacyOpenOnlyCheckbox';
 import PharmacyLocateButton from '@features/nearby_pharmacy/components/atoms/PharmacyLocateButton';
 import PharmacyClusterList from '@features/nearby_pharmacy/components/molecules/PharmacyClusterList';
@@ -21,7 +21,15 @@ const PharmacyMapBottomOverlay = ({
   onClosePharmacyCard,
   isStockInquiryMode,
   onOpenInquiryModal,
+  onClusterListLayout,
 }: IPharmacyMapBottomOverlayProps) => {
+  const handleClusterListLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      onClusterListLayout?.(e.nativeEvent.layout.height);
+    },
+    [onClusterListLayout],
+  );
+
   return (
     <View
       style={[styles.bottomOverlay, { bottom: bottomInset }]}
@@ -39,11 +47,13 @@ const PharmacyMapBottomOverlay = ({
 
       {/* 하단 약국 상세 정보 카드 또는 클러스터(묶음) 목록 */}
       {clusterPharmacies ? (
-        <PharmacyClusterList
-          pharmacies={clusterPharmacies}
-          onPharmacyPress={onClusterPharmacySelect}
-          onClosePress={onCloseClusterList}
-        />
+        <View onLayout={handleClusterListLayout}>
+          <PharmacyClusterList
+            pharmacies={clusterPharmacies}
+            onPharmacyPress={onClusterPharmacySelect}
+            onClosePress={onCloseClusterList}
+          />
+        </View>
       ) : (
         selectedPharmacy && (
           <PharmacyInfoCard

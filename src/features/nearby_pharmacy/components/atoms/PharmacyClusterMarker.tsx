@@ -101,9 +101,9 @@ const PharmacyClusterMarker = ({
   const handlePress = useCallback(
     (e: MarkerPressEvent) => {
       e?.stopPropagation?.();
-      onPress(clusterId);
+      onPress(clusterId, coordinate);
     },
-    [onPress, clusterId],
+    [onPress, clusterId, coordinate],
   );
 
   return (

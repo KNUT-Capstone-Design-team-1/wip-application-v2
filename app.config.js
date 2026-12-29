@@ -236,6 +236,7 @@ export default {
           iosGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAP_API_KEY_IOS,
         },
       ],
+      './plugins/withMapDoubleTapTuning',
     ],
 
     extra: {

@@ -16,6 +16,8 @@ export const FALLBACK_LONGITUDE_DELTA = 0.05;
 
 // 지도 카메라 이동 애니메이션 지속 시간 (ms)
 export const MAP_CAMERA_ANIMATE_DURATION_MS = 300;
+// 클러스터 마커 중앙 이동 시 목록 절반 높이 환산 오프셋 상한 비율
+export const CLUSTER_PRESS_MAX_LAT_OFFSET_RATIO = 0.35;
 
 // 클러스터링 설정 (반경 px, 최대 줌 레벨, 최소 포인트 수, 잎 노드 제한)
 export const CLUSTER_RADIUS_PX = 60;
@@ -25,8 +27,8 @@ export const CLUSTER_LEAF_LIMIT = 100;
 
 // 마커 비주얼 및 앵커 설정
 export const MARKER_CLUSTER_SIZE = Math.round(px(32));
-// iOS 자식 Image 마커 기준 크기 (@1x pt: marker_unselected 26x26, marker_selected 38x48)
-export const MARKER_UNSELECTED_SIZE = { width: 26, height: 26 } as const;
+// iOS 자식 Image 마커 기준 크기 (@1x pt: marker_unselected 40x40[26x26 원형 + 투명 여백 7pt], marker_selected 38x48)
+export const MARKER_UNSELECTED_SIZE = { width: 40, height: 40 } as const;
 export const MARKER_SELECTED_SIZE = { width: 38, height: 48 } as const;
 export const MARKER_ANCHOR_UNSELECTED = { x: 0.5, y: 0.5 } as const;
 export const MARKER_ANCHOR_SELECTED = { x: 0.5, y: 1 } as const;

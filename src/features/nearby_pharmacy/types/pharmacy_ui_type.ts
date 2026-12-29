@@ -135,6 +135,7 @@ export interface IPharmacyMapBottomOverlayProps {
   onClosePharmacyCard: () => void;
   isStockInquiryMode: boolean;
   onOpenInquiryModal: () => void;
+  onClusterListLayout?: (heightPx: number) => void;
 }
 
 // 재고 문의 요약 모달 Props

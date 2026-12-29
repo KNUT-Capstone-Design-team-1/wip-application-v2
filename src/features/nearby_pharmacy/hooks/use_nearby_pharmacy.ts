@@ -24,6 +24,10 @@ export const useNearbyPharmacy = () => {
     initialRegion,
     mapRef,
     handleLocate,
+    focusMapOnCoordinate,
+    syncViewportLatitudeDelta,
+    syncViewportHeight,
+    syncClusterListHeight,
     markProgrammaticMove,
     consumeProgrammaticMove,
     initializeLocation,
@@ -39,7 +43,12 @@ export const useNearbyPharmacy = () => {
     openClusterList,
     closeClusterList,
     handleClusterPharmacySelect,
-  } = usePharmacySelection(mapRef, markProgrammaticMove);
+  } = usePharmacySelection(
+    mapRef,
+    markProgrammaticMove,
+    focusMapOnCoordinate,
+    syncViewportLatitudeDelta,
+  );
 
   // 화면 진입 시 최초 1회만 위치 초기화 및 안내 토스트 표시 (탭 전환 시 중복 실행 방지)
   useFocusEffect(
@@ -66,6 +75,10 @@ export const useNearbyPharmacy = () => {
     mapRef,
     initialRegion,
     location,
+    focusMapOnCoordinate,
+    syncViewportLatitudeDelta,
+    syncViewportHeight,
+    syncClusterListHeight,
     consumeProgrammaticMove,
 
     // 약국 데이터 및 로딩

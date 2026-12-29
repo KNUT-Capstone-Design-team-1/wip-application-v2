@@ -7,6 +7,7 @@ import {
   IUsePharmacySelectionReturn,
   TPharmacySelectionState,
 } from '@features/nearby_pharmacy/types/nearby_pharmacy_hook_type';
+import { ICoordinate } from '@features/nearby_pharmacy/types/pharmacy_map_type';
 import { getPharmacyCoordinate } from '@features/nearby_pharmacy/utils/map_marker';
 import {
   DETAIL_LATITUDE_DELTA,
@@ -18,6 +19,8 @@ import { useAppTrackStore } from '@store/app_track_store';
 export const usePharmacySelection = (
   mapRef: RefObject<MapView | null>,
   onProgrammaticMove?: (durationMs?: number) => void,
+  onFocusCoordinate?: (coords: ICoordinate) => void,
+  onSyncViewportLatitudeDelta?: (latitudeDelta: number) => void,
 ): IUsePharmacySelectionReturn => {
   const { showToast } = usePharmacyToast();
 
@@ -46,15 +49,23 @@ export const usePharmacySelection = (
     [showToast],
   );
 
-  // 개별 약국 마커 터치 시 선택 처리
-  const handleMarkerPress = useCallback((pharmacy: INearbyPharmacies) => {
-    setSelection({
-      type: 'pharmacy',
-      pharmacy,
-    });
+  // 개별 약국 마커 터치 시 선택 처리 및 현재 줌 유지 중앙 이동
+  const handleMarkerPress = useCallback(
+    (pharmacy: INearbyPharmacies) => {
+      setSelection({
+        type: 'pharmacy',
+        pharmacy,
+      });
 
-    useAppTrackStore.getState().increaseSubActionCount('nearby_pharmacy');
-  }, []);
+      useAppTrackStore.getState().increaseSubActionCount('nearby_pharmacy');
+
+      const coordinate = getPharmacyCoordinate(pharmacy);
+      if (coordinate) {
+        onFocusCoordinate?.(coordinate);
+      }
+    },
+    [onFocusCoordinate],
+  );
 
   // 선택된 약국 정보 카드 닫기
   const handleCloseInfoCard = useCallback(() => {
@@ -92,13 +103,12 @@ export const usePharmacySelection = (
         return;
       }
 
-      // 하단 카드에 가려지지 않도록 오프셋 적용하여 상세 줌 레벨로 이동
-      const latOffset = DETAIL_LATITUDE_DELTA * 0.18;
-
+      // 선택한 약국 좌표를 지도 중앙으로 상세 줌 레벨 이동
+      onSyncViewportLatitudeDelta?.(DETAIL_LATITUDE_DELTA);
       onProgrammaticMove?.(400);
       mapRef.current?.animateToRegion(
         {
-          latitude: coordinate.latitude - latOffset,
+          latitude: coordinate.latitude,
           longitude: coordinate.longitude,
           latitudeDelta: DETAIL_LATITUDE_DELTA,
           longitudeDelta: DETAIL_LONGITUDE_DELTA,
@@ -106,7 +116,7 @@ export const usePharmacySelection = (
         400,
       );
     },
-    [mapRef, onProgrammaticMove],
+    [mapRef, onProgrammaticMove, onSyncViewportLatitudeDelta],
   );
 
   return {

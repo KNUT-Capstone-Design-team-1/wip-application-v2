@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { Dimensions } from 'react-native';
 import * as Location from 'expo-location';
 import MapView, { Region } from 'react-native-maps';
 import { usePharmacyToast } from '@features/nearby_pharmacy/hooks/use_pharmacy_toast';
@@ -8,9 +9,16 @@ import {
   IPharmacySearchCoordinates,
   TLocationCheckResult,
 } from '@features/nearby_pharmacy/types/pharmacy_domain_type';
-import { IUsePharmacyLocationReturn } from '@features/nearby_pharmacy/types/nearby_pharmacy_hook_type';
+import {
+  IFocusCoordinateOptions,
+  IUsePharmacyLocationReturn,
+} from '@features/nearby_pharmacy/types/nearby_pharmacy_hook_type';
 import { getDistance } from '@utils/location';
 import logger from '@utils/logger';
+import {
+  calculateOverlayCenterLatOffset,
+  isValidCoordinate,
+} from '@features/nearby_pharmacy/utils/map_marker';
 import {
   DEFAULT_MAP_LATITUDE,
   DEFAULT_MAP_LONGITUDE,
@@ -20,6 +28,7 @@ import {
   FALLBACK_LONGITUDE_DELTA,
   MAP_CAMERA_ANIMATE_DURATION_MS,
 } from '@features/nearby_pharmacy/constants/map';
+import { CLUSTER_LIST_MAX_HEIGHT } from '@features/nearby_pharmacy/constants/ui';
 import { LOCATION_REFRESH_MIN_DISTANCE_M } from '@features/nearby_pharmacy/constants/search';
 
 const INITIAL_FALLBACK_REGION: Region = {
@@ -49,6 +58,11 @@ export const usePharmacyLocation = (
 
   // 현재 위치 버튼 연타로 인한 중복 권한 요청·GPS 조회 방지
   const isLocatingRef = useRef(false);
+
+  // 클러스터 선택 시 하단 목록 절반 오프셋 계산용 뷰포트·목록 높이 참조
+  const currentLatitudeDeltaRef = useRef<number>(FALLBACK_LATITUDE_DELTA);
+  const viewportHeightPxRef = useRef<number>(Dimensions.get('window').height);
+  const clusterListHeightPxRef = useRef<number>(CLUSTER_LIST_MAX_HEIGHT);
 
   // 사용자 현재 위치 상태
   const [location, setLocation] = useState<Location.LocationObject | null>(
@@ -89,10 +103,37 @@ export const usePharmacyLocation = (
 
   useEffect(() => clearProgrammaticMoveTimer, [clearProgrammaticMoveTimer]);
 
+  // 현재 뷰포트 latitudeDelta 동기화
+  const syncViewportLatitudeDelta = useCallback((latitudeDelta: number) => {
+    if (Number.isFinite(latitudeDelta) && latitudeDelta > 0) {
+      currentLatitudeDeltaRef.current = latitudeDelta;
+    }
+  }, []);
+
+  // 지도 뷰포트 실제 높이(px) 동기화
+  const syncViewportHeight = useCallback((viewportHeightPx: number) => {
+    if (Number.isFinite(viewportHeightPx) && viewportHeightPx > 0) {
+      viewportHeightPxRef.current = viewportHeightPx;
+    }
+  }, []);
+
+  // 클러스터 목록 실제 높이(px) 동기화
+  const syncClusterListHeight = useCallback((heightPx: number) => {
+    if (Number.isFinite(heightPx) && heightPx > 0) {
+      clusterListHeightPxRef.current = heightPx;
+    }
+  }, []);
+
   // 지도 카메라를 지정 좌표로 이동
   const centerMapOn = useCallback(
-    (coords: ICoordinate) => {
-      markProgrammaticMove(MAP_CAMERA_ANIMATE_DURATION_MS);
+    (coords: ICoordinate, markProgrammatic = true) => {
+      currentLatitudeDeltaRef.current = DEFAULT_LATITUDE_DELTA;
+      if (markProgrammatic) {
+        markProgrammaticMove(MAP_CAMERA_ANIMATE_DURATION_MS);
+      } else {
+        // 직전 마커 선택 등의 programmatic 플래그가 현위치 복귀 이벤트를 덮지 않도록 해제
+        consumeProgrammaticMove();
+      }
       mapRef.current?.animateToRegion(
         {
           latitude: coords.latitude,
@@ -101,6 +142,41 @@ export const usePharmacyLocation = (
           longitudeDelta: DEFAULT_LONGITUDE_DELTA,
         },
         MAP_CAMERA_ANIMATE_DURATION_MS,
+      );
+    },
+    [markProgrammaticMove, consumeProgrammaticMove],
+  );
+
+  // 현재 줌을 유지한 채 마커/클러스터를 이동
+  // - 개별 마커: 선택 핀이 위로 길어지므로 추가 오프셋 없이 정중앙 이동
+  // - 클러스터: 원형 마커 크기 유지이므로 하단 클러스터 목록 높이의 절반만큼 위로 오프셋 적용
+  const focusMapOnCoordinate = useCallback(
+    (coords: ICoordinate, options?: IFocusCoordinateOptions) => {
+      if (!isValidCoordinate(coords.latitude, coords.longitude)) {
+        return;
+      }
+
+      const latOffset = options?.applyClusterOffset
+        ? calculateOverlayCenterLatOffset(
+            currentLatitudeDeltaRef.current,
+            clusterListHeightPxRef.current,
+            viewportHeightPxRef.current,
+          )
+        : 0;
+      const targetLatitude = Math.max(
+        -90,
+        Math.min(90, coords.latitude - latOffset),
+      );
+
+      markProgrammaticMove(MAP_CAMERA_ANIMATE_DURATION_MS);
+      mapRef.current?.animateCamera(
+        {
+          center: {
+            latitude: targetLatitude,
+            longitude: coords.longitude,
+          },
+        },
+        { duration: MAP_CAMERA_ANIMATE_DURATION_MS },
       );
     },
     [markProgrammaticMove],
@@ -211,7 +287,8 @@ export const usePharmacyLocation = (
   // 현재 사용자 위치로 지도 카메라 이동 핸들러 (위치 미확보 시 권한 재요청/설정 안내 + GPS 재조회)
   const handleLocate = useCallback(() => {
     if (location) {
-      centerMapOn(location.coords);
+      // 타 지역 검색 후 현위치로 단순 복귀할 때 '현재 지도에서 검색' 버튼이 노출되도록 programmatic 이동으로 막지 않음
+      centerMapOn(location.coords, false);
       return;
     }
 
@@ -330,6 +407,10 @@ export const usePharmacyLocation = (
     mapRef,
     handleLocate,
     centerMapOn,
+    focusMapOnCoordinate,
+    syncViewportLatitudeDelta,
+    syncViewportHeight,
+    syncClusterListHeight,
     markProgrammaticMove,
     consumeProgrammaticMove,
     initializeLocation,

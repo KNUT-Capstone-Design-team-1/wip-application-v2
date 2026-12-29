@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useLayoutEffect } from 'react';
-import { View } from 'react-native';
+import { LayoutChangeEvent, Platform, View } from 'react-native';
 import { Region } from 'react-native-maps';
 import { useNearbyPharmacy } from '@features/nearby_pharmacy/hooks/use_nearby_pharmacy';
 import { usePharmacyClusters } from '@features/nearby_pharmacy/hooks/use_pharmacy_clusters';
@@ -45,6 +45,10 @@ const NearbyPharmacyScreen = () => {
   const {
     mapRef,
     initialRegion,
+    focusMapOnCoordinate,
+    syncViewportLatitudeDelta,
+    syncViewportHeight,
+    syncClusterListHeight,
     consumeProgrammaticMove,
     pharmacies,
     loading,
@@ -68,8 +72,22 @@ const NearbyPharmacyScreen = () => {
   // 재고 문의 요약 모달 표시 여부 상태
   const [inquiryModalVisible, setInquiryModalVisible] = useState(false);
 
-  // 안전 영역(노치 등) 여백 값
+  // 안전 영역(노치 등) 여백 값 및 하단 탭 오버레이 여백
   const insets = useSafeAreaInsets();
+  const bottomInset = bottomTabSize.height + insets.bottom;
+
+  // Android는 mapPadding.bottom만큼 가시 영역이 축소되고, iOS는 전체 MapView 높이 기준
+  const handleContainerLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const containerHeight = e.nativeEvent.layout.height;
+      const effectiveViewportHeight =
+        Platform.OS === 'android'
+          ? Math.max(containerHeight - bottomInset, 1)
+          : containerHeight;
+      syncViewportHeight(effectiveViewportHeight);
+    },
+    [bottomInset, syncViewportHeight],
+  );
 
   // 현재 지도 화면의 위경도 및 줌(Delta) 상태
   const [region, setRegion] = useState<Region>(initialRegion);
@@ -95,12 +113,13 @@ const NearbyPharmacyScreen = () => {
       const wasProgrammatic = consumeProgrammaticMove();
 
       regionRef.current = nextRegion;
+      syncViewportLatitudeDelta(nextRegion.latitudeDelta);
       setRegion(nextRegion);
       setUserMovedFromCenter(
         wasProgrammatic ? null : lastFetchedCenterRef.current,
       );
     },
-    [consumeProgrammaticMove],
+    [consumeProgrammaticMove, syncViewportLatitudeDelta],
   );
 
   // 영업 중인 약국만 표시 필터 상태 및 필터링된 약국 목록 훅
@@ -113,11 +132,12 @@ const NearbyPharmacyScreen = () => {
     region,
   );
 
-  // 클러스터 마커 선택 시 하단 리스트 노출 로직
+  // 클러스터 마커 선택 시 하단 리스트 노출 및 중앙 이동 로직
   const { pharmaciesById, handleClusterPress } = useClusterSelection({
     pharmacies: displayedPharmacies,
     getClusterPharmacyIds,
     openClusterList,
+    onFocusCoordinate: focusMapOnCoordinate,
   });
 
   // 사용자가 지도를 일정 거리 이상 이동했을 때 "현재 지도에서 검색" 버튼 표시 로직
@@ -143,7 +163,7 @@ const NearbyPharmacyScreen = () => {
   }, []);
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={handleContainerLayout}>
       {/* 지도 및 마커 렌더링 영역 (초기 위치 대기 없이 즉시 마운트 · F-12) */}
       <PharmacyMap
         mapRef={mapRef}
@@ -166,7 +186,7 @@ const NearbyPharmacyScreen = () => {
       {/* 하단 플로팅 컨트롤 및 약국 정보 오버레이 (재고 문의 모달 열림 시 숨김) */}
       {!inquiryModalVisible && (
         <PharmacyMapBottomOverlay
-          bottomInset={bottomTabSize.height + insets.bottom}
+          bottomInset={bottomInset}
           isOpenOnly={isOpenOnly}
           onToggleOpenOnly={handleToggleOpenOnly}
           onLocate={handleLocate}
@@ -178,6 +198,7 @@ const NearbyPharmacyScreen = () => {
           onClosePharmacyCard={handleCloseInfoCard}
           isStockInquiryMode={isStockInquiryMode}
           onOpenInquiryModal={handleOpenInquiryModal}
+          onClusterListLayout={syncClusterListHeight}
         />
       )}
 

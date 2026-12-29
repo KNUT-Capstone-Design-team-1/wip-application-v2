@@ -56,7 +56,7 @@ describe('PharmacyMarker', () => {
     });
   };
 
-  it('iOS 비선택 마커는 image prop 대신 자식 Image와 기본 centerOffset을 사용한다', () => {
+  it('iOS 비선택 마커는 투명 여백이 포함된 40x40 자식 Image와 기본 centerOffset을 사용한다', () => {
     setPlatformOS('ios');
     const onPress = jest.fn();
 
@@ -79,6 +79,7 @@ describe('PharmacyMarker', () => {
     const images = UNSAFE_getAllByType(Image);
     expect(images).toHaveLength(1);
     expect(images[0].props.source).toBe(MARKER_UNSELECTED_IMAGE);
+    expect(images[0].props.style).toEqual({ width: 40, height: 40 });
     expect(images[0].props.style).toEqual(MARKER_UNSELECTED_SIZE);
     expect(images[0].props.resizeMode).toBe('contain');
 
