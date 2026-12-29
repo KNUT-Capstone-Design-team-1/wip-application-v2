@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { BaseBottomSheet } from '@components/common/BaseBottomSheet';
+import { useDisableSwipeBack } from '@hooks/use_disable_swipe_back';
 import { FolderSelectTabs } from '@features/pill_reminder/components/atoms/FolderSelectTabs';
 import { ModalToast } from '@features/pill_reminder/components/atoms/ModalToast';
 import { PillReminderSelectHeader } from '@features/pill_reminder/components/molecules/PillReminderSelectHeader';
@@ -32,6 +33,8 @@ export const PillReminderSelectModal = ({
   selectedItemSeqs,
   onConfirm,
 }: IPillReminderSelectModalProps) => {
+  useDisableSwipeBack(visible);
+
   const {
     folders,
     selectedFolderId,

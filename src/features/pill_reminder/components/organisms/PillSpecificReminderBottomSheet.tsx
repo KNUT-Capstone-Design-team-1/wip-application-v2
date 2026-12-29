@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView } from 'react-native';
 import { BaseBottomSheet } from '@components/common/BaseBottomSheet';
+import { useDisableSwipeBack } from '@hooks/use_disable_swipe_back';
 import { SpecificReminderHeader } from '@features/pill_reminder/components/molecules/SpecificReminderHeader';
 import { SpecificReminderCard } from '@features/pill_reminder/components/molecules/SpecificReminderCard';
 import { SpecificReminderFooter } from '@features/pill_reminder/components/molecules/SpecificReminderFooter';
@@ -22,6 +23,8 @@ export const PillSpecificReminderBottomSheet = ({
   itemSeq,
   itemName,
 }: IPillSpecificReminderBottomSheetProps) => {
+  useDisableSwipeBack(visible);
+
   const { reminders, handleSelectReminder, handleAddReminder } =
     useSpecificReminders(visible, itemSeq, onClose);
 

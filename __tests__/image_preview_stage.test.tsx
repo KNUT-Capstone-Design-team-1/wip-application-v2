@@ -219,6 +219,7 @@ describe('ImagePreviewStage', () => {
     // 1장 상태에서도 좌우 스와이프 핸들러가 연결되어 있어야 함
     const stageFrame = getByTestId('preview-stage-frame');
     expect(stageFrame.props.onMoveShouldSetResponder).toBeDefined();
+    expect(stageFrame.props.onResponderTerminationRequest()).toBe(false);
 
     mockWithTiming.mockClear();
 

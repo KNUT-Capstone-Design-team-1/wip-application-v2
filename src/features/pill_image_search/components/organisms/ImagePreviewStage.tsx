@@ -288,6 +288,8 @@ const ImagePreviewStage = () => {
           hasAnyImage &&
           Math.abs(gestureState.dx) > 16 &&
           Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.5,
+        // 가로 스와이프가 시작된 뒤 상위 세로 ScrollView가 터치를 가로채지 않도록 유지
+        onPanResponderTerminationRequest: () => false,
         onPanResponderRelease: (_, gestureState) => {
           if (!hasAnyImage) return;
           if (gestureState.dx <= -SWIPE_THRESHOLD && activeSide === 'front') {
