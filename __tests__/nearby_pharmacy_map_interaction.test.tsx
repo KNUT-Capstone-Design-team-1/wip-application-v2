@@ -112,8 +112,9 @@ describe('주변 약국 지도 인터랙션 개선', () => {
     jest.clearAllMocks();
   });
 
-  it('PharmacyMap은 네이티브 중복 이동을 막기 위해 moveOnMarkerPress={false}를 전달한다', () => {
+  it('PharmacyMap은 moveOnMarkerPress={false}와 onMapReady 콜백을 MapView에 전달한다', () => {
     const mapRef = createRef<any>();
+    const onMapReady = jest.fn();
     const { getByTestId } = render(
       <PharmacyMap
         mapRef={mapRef}
@@ -123,6 +124,7 @@ describe('주변 약국 지도 인터랙션 개선', () => {
           latitudeDelta: DEFAULT_LATITUDE_DELTA,
           longitudeDelta: DEFAULT_LONGITUDE_DELTA,
         }}
+        onMapReady={onMapReady}
         onRegionChangeComplete={jest.fn()}
         insets={{ top: 0, right: 0, bottom: 0, left: 0 }}
         clusters={[]}
@@ -132,7 +134,9 @@ describe('주변 약국 지도 인터랙션 개선', () => {
       />,
     );
 
-    expect(getByTestId('mock-map-view').props.moveOnMarkerPress).toBe(false);
+    const mapView = getByTestId('mock-map-view');
+    expect(mapView.props.moveOnMarkerPress).toBe(false);
+    expect(mapView.props.onMapReady).toBe(onMapReady);
   });
 
   it('PharmacyClusterMarker는 터치 시 clusterId와 좌표를 함께 전달한다', () => {
@@ -288,10 +292,25 @@ describe('주변 약국 지도 인터랙션 개선', () => {
       animateCamera,
     };
 
-    // 최초 초기화 시에는 programmatic move 플래그가 세워져야 함
+    // onMapReady 이전 초기 위치 조회 시에는 이동을 보류했다가 handleMapReady 시점에 실행되어야 함
     await act(async () => {
       await result.current.initializeLocation();
     });
+    expect(animateToRegion).not.toHaveBeenCalled();
+    expect(result.current.consumeProgrammaticMove()).toBe(false);
+
+    act(() => {
+      result.current.handleMapReady();
+    });
+    expect(animateToRegion).toHaveBeenCalledWith(
+      {
+        latitude: 37.5665,
+        longitude: 126.978,
+        latitudeDelta: DEFAULT_LATITUDE_DELTA,
+        longitudeDelta: DEFAULT_LONGITUDE_DELTA,
+      },
+      MAP_CAMERA_ANIMATE_DURATION_MS,
+    );
     expect(result.current.consumeProgrammaticMove()).toBe(true);
 
     // 직전에 마커 선택으로 programmatic move가 남아있더라도, handleLocate 호출 시 해제되어야 함

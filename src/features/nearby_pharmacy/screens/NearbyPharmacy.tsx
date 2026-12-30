@@ -55,6 +55,7 @@ const NearbyPharmacyScreen = () => {
     selectedPharmacy,
     clusterPharmacies,
     handleLocate,
+    handleMapReady,
     handleCopy,
     handleMarkerPress,
     handleCloseInfoCard,
@@ -168,6 +169,7 @@ const NearbyPharmacyScreen = () => {
       <PharmacyMap
         mapRef={mapRef}
         initialRegion={initialRegion}
+        onMapReady={handleMapReady}
         onRegionChangeComplete={handleRegionChangeComplete}
         insets={insets}
         clusters={clusters}

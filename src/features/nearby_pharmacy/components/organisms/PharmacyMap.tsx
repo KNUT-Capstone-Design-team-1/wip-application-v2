@@ -14,6 +14,7 @@ import { renderPharmacyMarkers } from '@features/nearby_pharmacy/components/orga
 const PharmacyMap = ({
   mapRef,
   initialRegion,
+  onMapReady,
   onRegionChangeComplete,
   insets,
   clusters,
@@ -73,6 +74,7 @@ const PharmacyMap = ({
       ref={mapRef}
       style={styles.map}
       initialRegion={initialRegion}
+      onMapReady={onMapReady}
       onRegionChangeComplete={onRegionChangeComplete}
       showsUserLocation={true}
       showsMyLocationButton={false}

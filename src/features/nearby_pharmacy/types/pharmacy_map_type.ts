@@ -48,6 +48,7 @@ export interface IPharmacyClusterMarkerProps {
 export interface IPharmacyMapProps {
   mapRef: RefObject<MapView | null>;
   initialRegion: Region;
+  onMapReady?: () => void;
   onRegionChangeComplete: (region: Region) => void;
   insets: EdgeInsets;
   clusters: TPharmacyClusterItem[];

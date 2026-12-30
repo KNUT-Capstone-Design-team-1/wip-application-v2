@@ -29,6 +29,9 @@ export interface IUsePharmacyLocationReturn {
   // 현재 사용자 위치로 카메라 이동
   handleLocate: () => void;
 
+  // MapView 준비 완료 시 보류된 초기 위치 이동 실행
+  handleMapReady: () => void;
+
   // 지정 좌표로 카메라 이동
   centerMapOn: (coords: ICoordinate, markProgrammatic?: boolean) => void;
 

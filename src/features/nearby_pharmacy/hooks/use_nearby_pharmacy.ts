@@ -24,6 +24,7 @@ export const useNearbyPharmacy = () => {
     initialRegion,
     mapRef,
     handleLocate,
+    handleMapReady,
     focusMapOnCoordinate,
     syncViewportLatitudeDelta,
     syncViewportHeight,
@@ -93,6 +94,7 @@ export const useNearbyPharmacy = () => {
 
     // 사용자 조작 핸들러
     handleLocate,
+    handleMapReady,
     handleCopy,
     handleMarkerPress,
     handleCloseInfoCard,

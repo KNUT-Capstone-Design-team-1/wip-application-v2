@@ -56,6 +56,14 @@ export const usePharmacyLocation = (
     null,
   );
 
+  // MapView 준비 완료 여부 및 onMapReady 이전 요청된 카메라 이동 보류 큐
+  // (iOS AIRMap beginLoading의 지연된 initialRegion 덮어쓰기 및 Android map==null 드롭 방지)
+  const isMapReadyRef = useRef(false);
+  const pendingCenterMoveRef = useRef<{
+    coords: ICoordinate;
+    markProgrammatic: boolean;
+  } | null>(null);
+
   // 현재 위치 버튼 연타로 인한 중복 권한 요청·GPS 조회 방지
   const isLocatingRef = useRef(false);
 
@@ -124,9 +132,9 @@ export const usePharmacyLocation = (
     }
   }, []);
 
-  // 지도 카메라를 지정 좌표로 이동
-  const centerMapOn = useCallback(
-    (coords: ICoordinate, markProgrammatic = true) => {
+  // 실제 지도 카메라 이동 실행 (MapView 준비 완료 이후 호출)
+  const executeCenterMapOn = useCallback(
+    (coords: ICoordinate, markProgrammatic: boolean) => {
       currentLatitudeDeltaRef.current = DEFAULT_LATITUDE_DELTA;
       if (markProgrammatic) {
         markProgrammaticMove(MAP_CAMERA_ANIMATE_DURATION_MS);
@@ -146,6 +154,29 @@ export const usePharmacyLocation = (
     },
     [markProgrammaticMove, consumeProgrammaticMove],
   );
+
+  // 지도 카메라를 지정 좌표로 이동 (onMapReady 이전에는 보류 후 준비 완료 시 실행)
+  const centerMapOn = useCallback(
+    (coords: ICoordinate, markProgrammatic = true) => {
+      if (!isMapReadyRef.current) {
+        pendingCenterMoveRef.current = { coords, markProgrammatic };
+        return;
+      }
+
+      executeCenterMapOn(coords, markProgrammatic);
+    },
+    [executeCenterMapOn],
+  );
+
+  // MapView 준비 완료 콜백: 보류된 초기 위치 이동을 안전하게 실행
+  const handleMapReady = useCallback(() => {
+    isMapReadyRef.current = true;
+    const pending = pendingCenterMoveRef.current;
+    if (pending) {
+      pendingCenterMoveRef.current = null;
+      executeCenterMapOn(pending.coords, pending.markProgrammatic);
+    }
+  }, [executeCenterMapOn]);
 
   // 현재 줌을 유지한 채 마커/클러스터를 이동
   // - 개별 마커: 선택 핀이 위로 길어지므로 추가 오프셋 없이 정중앙 이동
@@ -406,6 +437,7 @@ export const usePharmacyLocation = (
     initialRegion,
     mapRef,
     handleLocate,
+    handleMapReady,
     centerMapOn,
     focusMapOnCoordinate,
     syncViewportLatitudeDelta,
