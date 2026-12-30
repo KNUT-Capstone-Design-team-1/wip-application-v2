@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback } from 'react';
+import { Keyboard } from 'react-native';
 import BaseModal from '@components/common/BaseModal';
 import { TimePickerModalContent } from './TimePickerModalContent';
 import { styles } from '@features/pill_reminder/styles/molecules/TimePickerModal';
@@ -17,18 +18,32 @@ export const TimePickerModal = ({
   onConfirm,
   initialTime = '08:00',
 }: ITimePickerModalProps) => {
+  const handleClose = useCallback(() => {
+    Keyboard.dismiss();
+    onClose();
+  }, [onClose]);
+
+  // 키보드가 열린 상태에서 모달 외부를 탭하면 입력값을 유지한 채 키보드만 먼저 내린다.
+  const handleBackdropPress = useCallback(() => {
+    if (Keyboard.isVisible()) {
+      Keyboard.dismiss();
+      return;
+    }
+    handleClose();
+  }, [handleClose]);
+
   return (
     <BaseModal
       visible={visible}
-      onBackPress={onClose}
-      onBackdropPress={onClose}
+      onBackPress={handleClose}
+      onBackdropPress={handleBackdropPress}
       overlayStyle={styles.overlay}
       contentStyle={styles.modalContent}
     >
       <TimePickerModalContent
         key={initialTime}
         initialTime={initialTime}
-        onClose={onClose}
+        onClose={handleClose}
         onConfirm={onConfirm}
       />
     </BaseModal>

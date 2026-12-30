@@ -6,6 +6,7 @@ import {
   StyleProp,
   ViewStyle,
   TouchableWithoutFeedback,
+  Keyboard,
 } from 'react-native';
 import { styles } from './styles/CommonModal';
 
@@ -62,9 +63,15 @@ const BaseModal = ({
   }
 
   return (
-    <TouchableWithoutFeedback onPress={onBackdropPress}>
+    <TouchableWithoutFeedback accessible={false} onPress={onBackdropPress}>
       <View style={[styles.container, overlayStyle]}>
-        <TouchableWithoutFeedback onPress={(e) => e.stopPropagation?.()}>
+        <TouchableWithoutFeedback
+          accessible={false}
+          onPress={(e) => {
+            e?.stopPropagation?.();
+            Keyboard.dismiss();
+          }}
+        >
           <View style={[styles.content, contentStyle]}>{children}</View>
         </TouchableWithoutFeedback>
       </View>

@@ -1,6 +1,11 @@
 import { useTimePickerState } from '@features/pill_reminder/hooks/use_time_picker_state';
 import { useCallback, useRef } from 'react';
-import { TextInputInstance, TouchableOpacity, View } from 'react-native';
+import {
+  Keyboard,
+  TextInputInstance,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { TimePickerModalHeader } from './TimePickerModalHeader';
 import { TimePickerPresetSection } from '../atoms/TimePickerPresetSection';
 import { BaseText } from '@components/common/BaseText';
@@ -52,6 +57,7 @@ export const TimePickerModalContent = ({
   } = useTimePickerState({ initialTime });
 
   const handleConfirm = useCallback(() => {
+    Keyboard.dismiss();
     onConfirm(currentTime24);
     onClose();
   }, [currentTime24, onConfirm, onClose]);
