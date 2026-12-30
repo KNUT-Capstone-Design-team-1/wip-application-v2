@@ -1,6 +1,6 @@
 import { StyleSheet, Dimensions } from 'react-native';
 import { px } from '@utils/responsive';
-import { COLOR } from '@constants/color';
+import { COLOR, COLOR_BG, COLOR_TEXT } from '@constants/color';
 
 const { height } = Dimensions.get('window');
 
@@ -23,6 +23,27 @@ export const styles = StyleSheet.create({
     elevation: 6,
   },
   searchWrapper: {
-    marginBottom: px(16),
+    marginBottom: px(12),
+  },
+  filterStatusBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: px(8),
+    marginBottom: px(10),
+    paddingHorizontal: px(4),
+  },
+  filterStatusText: {
+    flex: 1,
+    color: COLOR_TEXT['sub'],
+  },
+  resetFilterButton: {
+    paddingHorizontal: px(10),
+    paddingVertical: px(5),
+    borderRadius: px(12),
+    backgroundColor: COLOR_BG['base'],
+  },
+  resetFilterButtonText: {
+    color: COLOR_TEXT['subTitle'],
   },
 });

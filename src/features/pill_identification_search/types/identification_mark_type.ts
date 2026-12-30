@@ -47,6 +47,9 @@ export interface IMarkModalProps {
   // 검색 텍스트
   searchText: string;
 
+  // 현재 리스트에 적용된 검색어
+  appliedKeyword: string;
+
   // 검색 텍스트 변경 핸들러
   setSearchText: (text: string) => void;
 
@@ -61,6 +64,9 @@ export interface IMarkModalProps {
 
   // 검색 실행 핸들러
   handleSearch: () => void;
+
+  // 검색 초기화 및 전체 목록 복원 핸들러
+  handleResetSearch: () => void;
 
   // 마크 선택 핸들러
   handleMarkSelect: (mark: MarkData) => void;

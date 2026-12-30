@@ -5,6 +5,7 @@ import { COLOR_BG, COLOR_TEXT } from '@constants/color';
 export const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1.5,
     borderRadius: px(20),
     paddingLeft: px(16),
@@ -20,6 +21,12 @@ export const styles = StyleSheet.create({
     fontFamily: 'Pretendard',
     fontWeight: 600,
     fontSize: fontPx(14),
+  },
+  clearButton: {
+    width: px(32),
+    height: px(42),
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   searchButton: {
     width: px(42),

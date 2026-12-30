@@ -17,11 +17,13 @@ const MarkSection = () => {
     closeMarkModal,
     deleteSelectedMark,
     searchText,
+    appliedKeyword,
     setSearchText,
     markDataList,
     loading,
     error,
     handleSearch,
+    handleResetSearch,
     handleMarkSelect,
     loadInitialMarks,
     currentPage,
@@ -44,11 +46,13 @@ const MarkSection = () => {
           <MarkModal
             onClose={closeMarkModal}
             searchText={searchText}
+            appliedKeyword={appliedKeyword}
             setSearchText={setSearchText}
             markDataList={markDataList}
             loading={loading}
             error={error}
             handleSearch={handleSearch}
+            handleResetSearch={handleResetSearch}
             handleMarkSelect={handleMarkSelect}
             loadInitialMarks={loadInitialMarks}
             currentPage={currentPage}

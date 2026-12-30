@@ -71,8 +71,10 @@ export interface IMarkModalHeaderProps {
 export interface IMarkModalContentProps {
   loading: boolean;
   error: string | null;
+  appliedKeyword: string;
   markDataList: MarkData[];
   onSelect: (mark: MarkData) => void;
+  onResetSearch: () => void;
 }
 
 // 식별 검색 하단 액션 버튼 그룹 Props
